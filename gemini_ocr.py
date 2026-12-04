@@ -14,6 +14,7 @@ from urllib.error import HTTPError, URLError
 MODEL = os.getenv("GEMINI_OCR_MODEL", "gemini-3.8-flash")
 MAX_PDF_BYTES = 8 * 1024 * 1024
 MAX_OUTPUT_CHARS = 150_000
+MAX_OUTPUT_TOKENS = 2048
 # One request per document: avoid automatic retries consuming limited API quota.
 MAX_ATTEMPTS = 1
 
@@ -61,7 +62,7 @@ def transcribe_pdf(pdf_bytes: bytes, document_kind: str) -> str:
                              "data": base64.b64encode(pdf_bytes).decode("ascii")}},
             {"text": prompt},
         ]}],
-        "generationConfig": {"maxOutputTokens": 12000},
+        "generationConfig": {"maxOutputTokens": MAX_OUTPUT_TOKENS},
     }
     endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
     req = Request(endpoint, data=json.dumps(payload).encode("utf-8"),

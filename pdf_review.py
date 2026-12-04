@@ -4,6 +4,8 @@ from time import perf_counter
 import fitz
 from engine import MAX_FILE_BYTES, MAX_TEXT
 
+MAX_GEMINI_PAGES_PER_REVIEW = 2
+
 
 def extract_bundle(pdfs, use_gemini=False, transcriber=None):
     from gemini_ocr import transcribe_pdf, GeminiUnavailable
@@ -12,6 +14,7 @@ def extract_bundle(pdfs, use_gemini=False, transcriber=None):
     texts, coverage, issues = {}, {}, []
     processed = []
     failed = False
+    limited = False
 
     def flag(kind, code, detail):
         issues.append(dict(severity="amber", code=code, field=kind,
@@ -43,7 +46,7 @@ def extract_bundle(pdfs, use_gemini=False, transcriber=None):
                 text = native
                 if needs_review:
                     mode = "unverified"
-                    if use_gemini:
+                    if use_gemini and not failed and len(processed) < MAX_GEMINI_PAGES_PER_REVIEW:
                         try:
                             with fitz.open() as one:
                                 one.insert_pdf(doc, from_page=i, to_page=i)
@@ -58,8 +61,16 @@ def extract_bundle(pdfs, use_gemini=False, transcriber=None):
                             failed = True
                             text = native
                     if mode == "unverified":
-                        flag(kind, "PDF_PAGE_UNVERIFIED",
-                             f"Page {i+1}: missing selectable text or substantial raster content; extraction coverage is uncertain.")
+                        if use_gemini and failed:
+                            flag(kind, "GEMINI_OCR_STOPPED",
+                                 f"Page {i+1}: Gemini OCR was stopped after an earlier request failed. This page and subsequent scanned pages were not sent.")
+                        elif use_gemini and len(processed) >= MAX_GEMINI_PAGES_PER_REVIEW:
+                            limited = True
+                            flag(kind, "GEMINI_PAGE_BUDGET_REACHED",
+                                 f"Page {i+1}: the {MAX_GEMINI_PAGES_PER_REVIEW}-page Gemini limit for this review was reached. This page was not sent.")
+                        else:
+                            flag(kind, "PDF_PAGE_UNVERIFIED",
+                                 f"Page {i+1}: missing selectable text or substantial raster content; extraction coverage is uncertain.")
                         text += "\n[UNREADABLE]"
                 parts.append(text)
                 records.append({"page": i+1, "method": mode,
@@ -71,14 +82,20 @@ def extract_bundle(pdfs, use_gemini=False, transcriber=None):
                 text = text[:MAX_TEXT]
             texts[kind] = text or "[UNREADABLE]"
             coverage[kind] = records
-    status = {"enabled": use_gemini, "status": ("partial_failure" if failed and processed else
-              "fallback" if failed else "applied" if processed else
+    status = {"enabled": use_gemini, "status": ("partial_failure" if (failed or limited) and processed else
+              "fallback" if failed or limited else "applied" if processed else
               "not_needed" if use_gemini else "disabled"),
               "documents_processed": sorted({p["document"] for p in processed}),
               "pages_processed": processed, "page_coverage": coverage,
+              "page_limit_per_review": MAX_GEMINI_PAGES_PER_REVIEW,
               "extraction_ms": round((perf_counter() - started) * 1000, 1)}
+    warnings = []
     if failed:
-        status["warning"] = "At least one OCR request failed. Unverified pages require manual review."
+        warnings.append("Gemini OCR stopped after the first failed request; remaining scanned pages were not sent.")
+    if limited:
+        warnings.append(f"Gemini OCR page limit ({MAX_GEMINI_PAGES_PER_REVIEW} per review) reached; remaining scanned pages were not sent.")
+    if warnings:
+        status["warning"] = " ".join(warnings) + " Unverified pages require manual review."
     return texts, status, issues
 
 

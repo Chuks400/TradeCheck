@@ -143,9 +143,9 @@
     }
     const ocr = result.ocr || {};
     if (ocr.status === 'applied') llmMessage += ' | GEMINI OCR — ' + (ocr.documents_processed || []).join(', ') + ' transcribed; manual verification required.';
-    else if (ocr.status === 'fallback') llmMessage += ' | GEMINI OCR FALLBACK — ' + String(ocr.warning || 'OCR unavailable; original extraction retained.');
+    else if (ocr.status === 'fallback' || ocr.status === 'partial_failure') llmMessage += ' | GEMINI OCR ' + (ocr.status === 'partial_failure' ? 'PARTIAL' : 'FALLBACK') + ' — ' + String(ocr.warning || 'Some pages remain unverified; inspect the originals.');
     $('llmStatus').textContent = llmMessage;
-    $('llmStatus').className = 'llm-status '+(llm.status === 'applied' || ocr.status === 'applied' ? 'active' : llm.status === 'fallback' || ocr.status === 'fallback' ? 'fallback' : '');
+    $('llmStatus').className = 'llm-status '+(llm.status === 'applied' || ocr.status === 'applied' ? 'active' : llm.status === 'fallback' || ocr.status === 'fallback' || ocr.status === 'partial_failure' ? 'fallback' : '');
     const addedPerDoc = Object.entries(llm.added_fields || {}).filter(([,fields]) => fields && fields.length);
     if (addedPerDoc.length) {
       $('llmAddedFields').textContent = 'Model-extracted fields — ' + addedPerDoc.map(([kind,fields]) => kind + ': ' + fields.join(', ')).join('; ') + '. Confirm them against the originals; findings based only on these values stop at amber.';
