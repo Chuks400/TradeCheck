@@ -13,4 +13,7 @@ evaluation/private/
 evaluation/measurements.csv
 evaluation/report.md
 
-# Local Gemini credentials and live test reports`n.secrets/`nresults/gemini_live_api_smoke.json`n
+# Local Gemini credentials and live test reports
+.secrets/
+results/gemini_live_api_smoke.json
+
