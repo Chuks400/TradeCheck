@@ -6,6 +6,7 @@
   <meta name="description" content="TradeCheck Lab - Local, transparent trade document validation prototype." />
   <title>TradeCheck Lab | Pre-Issuance Document Review</title>
   <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/gemini-toggle.css" />
 </head>
 <body>
   <div class="shell">
@@ -14,7 +15,7 @@
       <div class="navlabel">PROJECT WORKSPACE</div>
       <nav aria-label="Sections"><a href="#workspace" class="nav-active"><span>▤</span> Document review</a><a href="#process"><span>◇</span> How it works</a><a href="#results"><span>▥</span> Review report</a></nav>
       <div class="sidebar-bottom">
-        <div class="local-box"><span class="dot"></span><span>Runs locally<br/><small>No uploads to the cloud</small></span></div>
+        <div class="local-box"><span class="dot"></span><span>Local-first processing<br/><small>Cloud OCR only when enabled</small></span></div>
         <p>Student prototype for Topic 2<br/>Shenzhou International case study</p>
       </div>
     </aside>
@@ -38,7 +39,7 @@
           </div>
           <div id="tab-sample" class="tabpanel">
             <p class="panel-note">Select a test case. Every sample is fictional and intentionally labelled as test data — not Shenzhou's private shipping records.</p>
-            <div class="controlrow"><label for="sampleCase">TEST SCENARIO</label><select id="sampleCase" aria-label="Test scenario"><option value="clean">Correct documents</option><option value="quantity_error">Quantity mismatch</option><option value="invoice_error">Invoice number mismatch</option><option value="origin_error">Origin discrepancy</option><option value="multiple_errors">Several errors</option><option value="description_review">Product description difference</option><option value="bad_invoice_total">Incorrect invoice calculation</option></select></div>
+            <div class="controlrow"><label for="sampleCase">TEST SCENARIO</label><select id="sampleCase" aria-label="Test scenario"><option value="clean">Correct documents</option><option value="quantity_error">Quantity mismatch</option><option value="invoice_error">Invoice number mismatch</option><option value="origin_error">Origin discrepancy</option><option value="multiple_errors">Several errors</option><option value="description_review">Product description difference</option><option value="bad_invoice_total">Incorrect invoice calculation</option><option value="multi_line_textile">Multi-line textile export (4 product variants)</option><option value="multi_line_textile_error">Multi-line textile discrepancies (quantity and line amount)</option></select></div>
             <p id="caseDescription" class="hint">All key fields match; a green result is expected.</p>
             <div class="controlrow"><label for="extraCase">OPTIONAL EXTENDED TEST (FICTIONAL)</label><select id="extraCase">
               <option value="">Invoice and packing list only</option>
@@ -52,7 +53,7 @@
             </select></div>
           </div>
           <div id="tab-upload" class="tabpanel hidden">
-            <p class="panel-note">Use text-based PDF documents. Scanned image-only PDFs are not yet supported. Documents are processed in memory on this computer.</p>
+            <p class="panel-note">Selectable-text PDFs are processed locally. Gemini is OFF by default. Turn it ON below only when you want scanned/image-heavy pages sent to Google's API. It automatically switches OFF after each run.</p>
             <div class="upload-grid"><label class="file-upload"><span class="file-symbol">▧</span><strong>Commercial invoice</strong><small id="invoiceName">Choose PDF (max 8 MB)</small><input id="invoiceFile" type="file" accept="application/pdf,.pdf" /></label><label class="file-upload"><span class="file-symbol">▤</span><strong>Packing list</strong><small id="packingName">Choose PDF (max 8 MB)</small><input id="packingFile" type="file" accept="application/pdf,.pdf" /></label></div>
             <p class="panel-note">Optional draft documents (text-based PDFs; you can leave them empty):</p>
             <div class="upload-grid three">
@@ -74,9 +75,20 @@
             </div>
           </div>
           <div class="llm-config">
+            <div class="gemini-control">
+              <button id="geminiToggle" class="ai-toggle off" type="button" aria-pressed="false" aria-describedby="geminiHelp">
+                <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+                <span class="toggle-copy"><strong>Gemini API: <span id="geminiToggleState">OFF</span></strong><small>Click to enable Gemini for the next PDF upload test only</small></span>
+              </button>
+              <p id="geminiHelp" class="gemini-help">OFF by default. When ON, only scanned/image-heavy PDF pages are sent to Google. Text-based pages remain local. The switch automatically returns to OFF after each test.</p>
+              <p id="geminiKeyStatus" class="gemini-key-status" role="status">Checking local Gemini key…</p>
+            </div>
+            <label class="llm-check" for="useLocalVision"><input id="useLocalVision" type="checkbox" /> <span><strong>Use local Qwen3-VL vision OCR</strong><small>Scanned/image-heavy PDF pages · processed on this computer · maximum 2 pages per review</small></span></label>
+            <div class="llm-model"><label for="visionModel">VISION MODEL</label><input id="visionModel" type="text" value="qwen3-vl:2b-instruct" maxlength="70" spellcheck="false" /></div>
+            <p id="ollamaVisionStatus" class="gemini-key-status" role="status">Checking local Ollama and Qwen3-VL availability…</p>
             <label class="llm-check" for="useLlm"><input id="useLlm" type="checkbox" /> <span><strong>Use local LLM for field extraction</strong><small>Optional · Ollama must be installed and running</small></span></label>
-            <div class="llm-model"><label for="llmModel">OLLAMA MODEL</label><input id="llmModel" type="text" value="qwen2.5:3b" maxlength="70" spellcheck="false" /></div>
-            <p>Documents stay on this computer. The LLM suggests fields; deterministic checks still detect discrepancies. If Ollama is unavailable, rule-based checks continue.</p>
+            <div class="llm-model"><label for="llmModel">TEXT MODEL</label><input id="llmModel" type="text" value="qwen2.5:3b" maxlength="70" spellcheck="false" /></div>
+            <p>Local Qwen processing stays on this computer. Gemini OCR sends only scanned PDFs to Google's API when explicitly enabled; configure GEMINI_API_KEY first. Cloud OCR and local OCR without independent corroboration require human verification. Even corroborated values still undergo rule checks.</p>
           </div>
           <div class="actionline"><button id="runButton" class="primary" type="button"><span id="runIcon">↗</span> <span id="runLabel">Run document checks</span></button><span class="action-detail">Advisory checks only · No customs or legal rulings</span></div>
           <div id="errorBox" class="errorbox hidden" role="alert"></div>
@@ -95,6 +107,7 @@
             <div class="subheading"><h3>Detected issues</h3><span id="issueCount">0 items</span></div><div id="issuesList" class="issues-list"></div>
             <div class="subheading"><h3>Cross-document comparison</h3><span>Invoice vs Packing list</span></div>
             <div class="tablewrap"><table><thead><tr><th>Field</th><th>Invoice</th><th>Packing list</th><th>Result</th></tr></thead><tbody id="compareRows"></tbody></table></div>
+            <div id="lineItemsPanel" class="hidden"><div class="subheading"><h3>Product line reconciliation</h3><span id="lineItemsSummary"></span></div><div class="tablewrap"><table><thead><tr><th>Invoice line</th><th>Packing-list line</th><th>SKU / Style</th><th>Quantity</th><th>Result</th></tr></thead><tbody id="lineItemRows"></tbody></table></div></div>
             <div id="extraResults" class="hidden">
               <div class="subheading"><h3>Optional draft-document comparisons</h3><span>Against invoice or packing list</span></div>
               <div class="tablewrap"><table><thead><tr><th>Document</th><th>Field</th><th>Reference</th><th>Draft value</th><th>Result</th></tr></thead><tbody id="extraRows"></tbody></table></div>

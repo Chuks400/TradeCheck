@@ -1,7 +1,7 @@
 {
   "notice": "SELF-GENERATED, SYNTHETIC DEMO CASES ONLY. NOT A FIELD ACCURACY MEASUREMENT OR A MANUAL TIME-SAVINGS COMPARISON.",
-  "scenarios": 7,
-  "status_expected_correct": 7,
+  "scenarios": 9,
+  "status_expected_correct": 9,
   "manual_baseline_measured": false,
   "results": [
     {
@@ -10,8 +10,8 @@
       "actual": "green",
       "status_as_expected": true,
       "flags": 0,
-      "checks": 36,
-      "processing_ms": 1.2,
+      "checks": 35,
+      "processing_ms": 3.2,
       "issue_codes": []
     },
     {
@@ -20,8 +20,8 @@
       "actual": "red",
       "status_as_expected": true,
       "flags": 1,
-      "checks": 36,
-      "processing_ms": 0.1,
+      "checks": 35,
+      "processing_ms": 0.6,
       "issue_codes": [
         "CROSS_DOCUMENT_MISMATCH"
       ]
@@ -32,8 +32,8 @@
       "actual": "red",
       "status_as_expected": true,
       "flags": 1,
-      "checks": 36,
-      "processing_ms": 0.1,
+      "checks": 35,
+      "processing_ms": 1.0,
       "issue_codes": [
         "CROSS_DOCUMENT_MISMATCH"
       ]
@@ -44,8 +44,8 @@
       "actual": "red",
       "status_as_expected": true,
       "flags": 1,
-      "checks": 36,
-      "processing_ms": 0.1,
+      "checks": 35,
+      "processing_ms": 1.2,
       "issue_codes": [
         "CROSS_DOCUMENT_MISMATCH"
       ]
@@ -56,8 +56,8 @@
       "actual": "red",
       "status_as_expected": true,
       "flags": 4,
-      "checks": 36,
-      "processing_ms": 0.1,
+      "checks": 35,
+      "processing_ms": 0.9,
       "issue_codes": [
         "CROSS_DOCUMENT_MISMATCH",
         "CROSS_DOCUMENT_MISMATCH",
@@ -71,8 +71,8 @@
       "actual": "amber",
       "status_as_expected": true,
       "flags": 1,
-      "checks": 36,
-      "processing_ms": 1.5,
+      "checks": 35,
+      "processing_ms": 3.7,
       "issue_codes": [
         "DESCRIPTION_REVIEW"
       ]
@@ -83,10 +83,43 @@
       "actual": "red",
       "status_as_expected": true,
       "flags": 1,
-      "checks": 36,
-      "processing_ms": 0.1,
+      "checks": 35,
+      "processing_ms": 0.9,
       "issue_codes": [
         "INVOICE_TOTAL_ERROR"
+      ]
+    },
+    {
+      "scenario": "multi_line_textile_clean",
+      "expected": "green",
+      "actual": "green",
+      "status_as_expected": true,
+      "line_items": {
+        "invoice_rows": 4,
+        "packing_rows": 4,
+        "matched_rows": 4,
+        "checks": 24,
+        "passed": 24
+      },
+      "issue_codes": []
+    },
+    {
+      "scenario": "multi_line_textile_error",
+      "expected": "red",
+      "actual": "red",
+      "status_as_expected": true,
+      "line_items": {
+        "invoice_rows": 4,
+        "packing_rows": 4,
+        "matched_rows": 4,
+        "checks": 24,
+        "passed": 22
+      },
+      "issue_codes": [
+        "LINE_ITEM_DOCUMENT_TOTAL_MISMATCH",
+        "LINE_ITEM_DOCUMENT_TOTAL_MISMATCH",
+        "LINE_ITEM_FIELD_MISMATCH",
+        "LINE_ITEM_CALCULATION_MISMATCH"
       ]
     }
   ]

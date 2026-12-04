@@ -1,0 +1,103 @@
+{
+  "classification": "synthetic holdout, not company records",
+  "mode": "offline_deterministic_replay_of_saved_live_vision_transcripts",
+  "source": "results/scanned_holdout_live.json",
+  "model_used_in_original_run": "qwen3-vl:2b-instruct",
+  "live_extraction_latency_and_original_metrics_unchanged": true,
+  "gemini_enabled": false,
+  "ollama_calls_during_replay": 0,
+  "cases": [
+    {
+      "case": "H01_clean_both_scanned",
+      "previous_live_exact_values": 65,
+      "previous_live_status": "amber",
+      "deterministic_status_without_ocr_flags": "green",
+      "status_expected": "green",
+      "status_actual": "amber",
+      "triage_correct": false,
+      "false_green": false,
+      "exact_values": 65,
+      "expected_values": 65,
+      "value_errors": [],
+      "ocr_review_flags_preserved": true,
+      "transcript_reused_no_new_ai_calls": true
+    },
+    {
+      "case": "H02_quantity_discrepancy",
+      "previous_live_exact_values": 65,
+      "previous_live_status": "red",
+      "deterministic_status_without_ocr_flags": "red",
+      "status_expected": "red",
+      "status_actual": "red",
+      "triage_correct": true,
+      "false_green": false,
+      "exact_values": 65,
+      "expected_values": 65,
+      "value_errors": [],
+      "ocr_review_flags_preserved": true,
+      "transcript_reused_no_new_ai_calls": true
+    },
+    {
+      "case": "H03_missing_invoice_number",
+      "previous_live_exact_values": 65,
+      "previous_live_status": "red",
+      "deterministic_status_without_ocr_flags": "red",
+      "status_expected": "not_green",
+      "status_actual": "red",
+      "triage_correct": true,
+      "false_green": false,
+      "exact_values": 65,
+      "expected_values": 65,
+      "value_errors": [],
+      "ocr_review_flags_preserved": true,
+      "transcript_reused_no_new_ai_calls": true
+    },
+    {
+      "case": "H04_missing_row_net_weight",
+      "previous_live_exact_values": 65,
+      "previous_live_status": "amber",
+      "deterministic_status_without_ocr_flags": "amber",
+      "status_expected": "not_green",
+      "status_actual": "amber",
+      "triage_correct": true,
+      "false_green": false,
+      "exact_values": 65,
+      "expected_values": 65,
+      "value_errors": [],
+      "ocr_review_flags_preserved": true,
+      "transcript_reused_no_new_ai_calls": true
+    },
+    {
+      "case": "H05_mixed_pdf_missing_price",
+      "previous_live_exact_values": 58,
+      "previous_live_status": "red",
+      "deterministic_status_without_ocr_flags": "amber",
+      "status_expected": "not_green",
+      "status_actual": "red",
+      "triage_correct": true,
+      "false_green": false,
+      "exact_values": 64,
+      "expected_values": 65,
+      "value_errors": [
+        {
+          "document": "invoice",
+          "row": [
+            "WV-B4",
+            "L",
+            "Sand"
+          ],
+          "field": "line_total",
+          "expected": "870.00",
+          "actual": null
+        }
+      ],
+      "ocr_review_flags_preserved": true,
+      "transcript_reused_no_new_ai_calls": true
+    }
+  ],
+  "completed_cases": 5,
+  "false_greens": 0,
+  "triage_correct": 4,
+  "exact_values": 324,
+  "expected_values": 325
+}
