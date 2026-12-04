@@ -28,7 +28,7 @@ python3 app.py --open
 
 ## What it checks
 
-- **Extraction:** Read selectable text from uploaded PDFs (PyMuPDF).
+- **Extraction:** Read selectable text from every uploaded PDF page (PyMuPDF); pages with missing text or substantial raster imagery are routed to review. Optional, explicit Gemini OCR can transcribe uncertain pages.
 - **Normalisation:** Standardise invoice IDs, decimal numbers and a small set of country names.
 - **Document comparison:** Match invoice number, PO reference, quantity, cartons, gross/net weight, origin, HS number, consignee, currency, delivery terms and product description.
 - **Basic rules:** Check invoice total = quantity × unit price and gross weight >= net weight.
@@ -47,7 +47,7 @@ TradeCheck has three complementary layers:
 
 Without Ollama the original rule-based/NLP prototype still works. With Ollama installed, the system uses a real local language model, not an API simulation. **LLM tests in CI use mocks**; the separate live smoke test invokes the actual downloaded model on your own machine.
 
-No customs rulings, legal approvals, document issuance or cloud LLM services are included. OCR of scanned PDFs is still outside the scope.
+No customs rulings, legal approvals or document issuance are included. Gemini OCR is optional cloud processing, not an approval mechanism. Multi-line parsing currently supports recognizable delimited tables only; unfamiliar layouts and wrapped/merged cells require human review.
 
 ## Sample test cases
 
@@ -118,9 +118,9 @@ Review **the same 7 document pairs** manually and record who spotted which known
 
 ## Scope and known limitations
 
-- **Single line item:** one product type per invoice/packing list.
-- **PDF text layer required:** image-only scanned PDFs require OCR, which is not included in this MVP.
-- **Template-aware parser:** the sample PDF format is supported; arbitrary real-world layouts need expanded extraction or OCR.
+- **Multi-line table scope:** structured product tables with recognised headers and readable rows are supported; arbitrary supplier layouts, wrapped rows and ambiguous tables require manual review.
+- **Scanned PDF scope:** optional Gemini OCR is available for image-only PDFs when explicitly enabled and configured. Mixed text/scanned pages are not yet OCR'd page by page.
+- **Template-aware parser:** the sample PDF format is supported; arbitrary real-world layouts need expanded extraction and evaluation.
 - **Optional drafts:** Basic field comparisons only; no authenticated documents or binding legal rulings.
 - **Declaration scope:** The draft declaration is compared on shared fields, declaration date vs export date, and the first six HS digits. Statutory units, packaging codes, customs release and duty calculation are outside the tested MVP.
 - **No customs rules:** HS classification, origin eligibility, tariffs, expiring certificates and document issuance are outside the tested MVP.
@@ -135,6 +135,10 @@ The finals feedback identified two priorities: improve extraction/review of scan
 Current hardening in the development branch:
 - Missing required invoice or packing-list fields remain RED.
 - Explicit `[UNREADABLE]` markers from a vision transcription produce an AMBER human-review finding.
+- A conservative multi-line textile table parser recognises structured rows with explicit headers, matches style/SKU plus size and colour, and compares rows even when their order differs.
+- Unmatched product lines are RED; ambiguous duplicate matching keys, malformed rows, and unreadable cells are AMBER. It never pairs products by row position.
+- The report exposes extracted product rows and line-level reconciliation in both JSON and the browser UI.
+- Two fictional multi-line textile demo cases are available: a clean reordered four-product shipment and a case with an intentionally wrong quantity and line amount.
 - The JSON result includes an `extraction_quality` object showing required-field completeness and unreadable markers.
 - Optional Gemini PDF vision transcription is available only for uploaded PDFs and only when the user explicitly enables it. It requires `GEMINI_API_KEY` in the local process environment. The Gemini free tier may use submitted content to improve Google's products; do not send confidential shipment documents on the free tier.
 - Any document transcribed by Gemini receives a mandatory human-review finding. This is an OCR assist, not an approval decision.
@@ -167,3 +171,7 @@ For a step-by-step explanation of the architecture, source files, review pipelin
 - `research_context.md` – verified figures from supplied Shenzhou reports.
 
 This prototype is meant to support a focused **pre-issuance invoice vs packing-list** competition experiment, not all trade-document processing at once.
+
+## Competition-final development work
+
+See [CODE_GUIDE_ADDENDUM_FINALS.md](CODE_GUIDE_ADDENDUM_FINALS.md) for the development-branch implementation of multi-line textile item checks, page-level scanned-PDF coverage, OCR safeguards and current limitations. These changes are under review in a pull request and are not yet part of the main branch.

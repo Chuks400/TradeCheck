@@ -13,6 +13,8 @@ from time import perf_counter
 import re
 from typing import Any
 
+from line_items import extract_line_items, compare_line_items
+
 try:
     import fitz  # PyMuPDF
 except ImportError:  # Allows plain-text cases without external dependencies
@@ -62,7 +64,7 @@ REQUIRED = {
     "invoice": ["invoice_number", "invoice_date", "description", "quantity", "cartons", "origin"],
     "packing": ["invoice_number", "description", "quantity", "cartons", "gross_kg", "origin"],
 }
-NUMERIC = {"quantity", "cartons", "gross_kg", "net_kg", "unit_price_usd", "total_value_usd"}
+NUMERIC = {"quantity", "cartons", "gross_kg", "net_kg", "unit_price_usd", "total_value_usd", "unit_price", "line_total"}
 # Label text -> (canonical unit, factor to canonical unit). Only these three
 # dimensions are converted; anything else is treated as "cannot tell".
 UNIT_ALIASES = {
@@ -104,6 +106,11 @@ LABELS = {
     "currency": "Currency",
     "terms": "Delivery terms",
     "packaging": "Packaging type",
+    "sku": "SKU / style",
+    "size": "Size",
+    "color": "Colour",
+    "unit_price": "Unit price",
+    "line_total": "Line amount",
     "declaration_date": "Declaration date",
     "export_date": "Export date",
 }
@@ -374,6 +381,40 @@ def review_texts(invoice_text: str, packing_text: str, metadata: dict | None = N
     started = perf_counter()
     invoice = parse_fields(invoice_text)
     packing = parse_fields(packing_text)
+    invoice_line_items = extract_line_items(invoice_text, "invoice")
+    packing_line_items = extract_line_items(packing_text, "packing")
+    line_item_review = compare_line_items(
+        invoice_line_items, packing_line_items, compare_values, description_similarity
+    )
+
+    def derive_item_total(items: list[dict], field: str) -> str | None:
+        if not items or any(not item.get(field) for item in items):
+            return None
+        total = Decimal("0")
+        base_unit = None
+        if field == "quantity" and any(item.get("unit") for item in items):
+            return None
+        for item in items:
+            value, unit = measure(item[field])
+            if value is None or unit == "?" or (base_unit and unit and unit != base_unit):
+                return None
+            base_unit = base_unit or unit
+            total += value
+        return str(total)
+
+    # Item rows may supply document-level totals when the document has no
+    # separately labelled summary. Never use a partial sum.
+    for fields, table in ((invoice, invoice_line_items), (packing, packing_line_items)):
+        items = table["items"]
+        if items:
+            if not fields.get("description") and all(item.get("description") for item in items):
+                fields["description"] = "; ".join(item["description"] for item in items)
+            for field in ("quantity", "cartons", "gross_kg", "net_kg"):
+                if not fields.get(field):
+                    derived = derive_item_total(items, field)
+                    if derived is not None:
+                        fields[field] = derived
+
     issues: list[dict] = []
     checks = 0
     passes = 0
@@ -410,6 +451,10 @@ def review_texts(invoice_text: str, packing_text: str, metadata: dict | None = N
 
     comparisons_to_make = ["invoice_number", "po_number", "quantity", "cartons", "gross_kg", "net_kg", "origin", "hs_code", "consignee", "exporter", "currency", "terms", "description"]
     for field in comparisons_to_make:
+        # A concatenated multi-product description is not a meaningful
+        # document-level comparison; descriptions are compared row by row.
+        if field == "description" and invoice_line_items["items"] and packing_line_items["items"]:
+            continue
         a, b = invoice.get(field), packing.get(field)
         if not a or not b:
             continue
@@ -523,6 +568,45 @@ def review_texts(invoice_text: str, packing_text: str, metadata: dict | None = N
         else:
             passes += 1
 
+    # Check printed document totals against fully extracted product rows.
+    for kind, fields, table in (("invoice", invoice, invoice_line_items),
+                                ("packing", packing, packing_line_items)):
+        if not table["items"]:
+            continue
+        for field, row_field in (("quantity", "quantity"), ("cartons", "cartons"),
+                                 ("gross_kg", "gross_kg"), ("net_kg", "net_kg"),
+                                 ("total_value_usd", "line_total")):
+            if field not in fields or any(not row.get(row_field) for row in table["items"]):
+                continue
+            # Separate units and mixed quantity units need human review.
+            if row_field == "quantity" and any(row.get("unit") for row in table["items"]):
+                checks += 1
+                issue("amber", "LINE_ITEM_TOTAL_UNIT_REVIEW", field,
+                      "Explicit row units must be reconciled against the document total.",
+                      "Verify the units and totals manually.", source_documents=(kind,))
+                continue
+            derived = derive_item_total(table["items"], row_field)
+            checks += 1
+            if derived is None:
+                issue("amber", "LINE_ITEM_TOTAL_UNREADABLE", field,
+                      "Could not safely sum all item values.",
+                      "Verify the item values manually.", source_documents=(kind,))
+                continue
+            status, _, _ = compare_values(field, fields[field], derived)
+            if status == "match":
+                passes += 1
+            else:
+                issue("red" if status == "mismatch" else "amber",
+                      "LINE_ITEM_DOCUMENT_TOTAL_MISMATCH" if status == "mismatch" else "LINE_ITEM_TOTAL_REVIEW",
+                      field, f"{kind.title()}: printed total differs from, or cannot be reconciled with, the sum of item rows.",
+                      "Verify the printed total and every item row.", fields[field], derived,
+                      source_documents=(kind,))
+
+    # Add conservative product-row reconciliation to the same report.
+    issues.extend(line_item_review["issues"])
+    checks += line_item_review["checks"] + len(invoice_line_items["issues"]) + len(packing_line_items["issues"])
+    passes += line_item_review["passed"]
+
     # Missing/unreadable required fields are critical. A GREEN result is allowed
     # only when all required fields are present and all implemented checks pass.
     risk = "red" if any(i["severity"] == "red" for i in issues) else ("amber" if issues else "green")
@@ -539,6 +623,17 @@ def review_texts(invoice_text: str, packing_text: str, metadata: dict | None = N
         "invoice_fields": invoice,
         "packing_fields": packing,
         "comparisons": comparisons,
+        "line_items": {
+            "invoice": invoice_line_items["items"],
+            "packing": packing_line_items["items"],
+            "comparisons": line_item_review["comparisons"],
+            "summary": line_item_review.get("summary", {
+                "invoice_rows": len(invoice_line_items["items"]),
+                "packing_rows": len(packing_line_items["items"]),
+                "matched_rows": 0, "checks": line_item_review["checks"],
+                "passed": line_item_review["passed"],
+            }),
+        },
         "issues": issues,
         "metadata": metadata or {},
         "extraction_quality": {
@@ -548,12 +643,16 @@ def review_texts(invoice_text: str, packing_text: str, metadata: dict | None = N
             "packing_unreadable_markers": packing_text.upper().count("[UNREADABLE]"),
             "required_fields_complete": all(bool(invoice.get(f)) for f in REQUIRED["invoice"]) and
                                             all(bool(packing.get(f)) for f in REQUIRED["packing"]),
+            "invoice_line_item_table_detected": invoice_line_items["table_detected"],
+            "packing_line_item_table_detected": packing_line_items["table_detected"],
+            "invoice_line_item_rows": len(invoice_line_items["items"]),
+            "packing_line_item_rows": len(packing_line_items["items"]),
         },
         "limitations": [
             "Prototype only: does not issue or legally approve trade documents.",
-            "Supports one product line per document; multi-line invoices need further development.",
+            "Structured multi-line tables are reconciled only when a recognised header and unambiguous rows are extracted; unfamiliar or wrapped layouts require manual review.",
             "Unit conversion covers kg, pcs and cartons only (plus DOZ, LB and common spellings); anything else is flagged for review.",
-            "PDF text layer required; image-only scanned PDFs need OCR, not yet included.",
+            "Image-only scanned PDFs require optional vision OCR; AI-transcribed documents always require human verification.",
             "No live company, carrier, customs or certificate-of-origin integration.",
             "NLP similarity is a baseline, not a trained model of customs/legal equivalence.",
         ],

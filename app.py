@@ -17,6 +17,7 @@ from engine import MAX_FILE_BYTES, extract_pdf_text
 from extended_review import SYNTHETIC_EXTRAS
 from llm_review import DEFAULT_MODEL, review_with_local_llm
 from make_samples import CASES
+from multi_line_samples import INVOICE as MULTILINE_INVOICE, PACKING as MULTILINE_PACKING, INVOICE_ERROR as MULTILINE_INVOICE_ERROR, PACKING_ERROR as MULTILINE_PACKING_ERROR
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / 'web'
@@ -62,13 +63,22 @@ class Handler(BaseHTTPRequestHandler):
                 case = data.get('sample')
                 if case not in [c['id'] for c in CASES]:
                     raise ValueError('Unknown sample. Pick one of the listed samples.')
-                invoice = (SAMPLES / f'{case}_invoice.pdf').read_bytes()
-                packing = (SAMPLES / f'{case}_packing.pdf').read_bytes()
+                if case == 'multi_line_textile':
+                    invoice_text = MULTILINE_INVOICE
+                    packing_text = MULTILINE_PACKING
+                elif case == 'multi_line_textile_error':
+                    invoice_text = MULTILINE_INVOICE_ERROR
+                    packing_text = MULTILINE_PACKING_ERROR
+                else:
+                    invoice = (SAMPLES / f'{case}_invoice.pdf').read_bytes()
+                    packing = (SAMPLES / f'{case}_packing.pdf').read_bytes()
+                    invoice_text = extract_pdf_text(invoice)
+                    packing_text = extract_pdf_text(packing)
                 extra_case = data.get('extra_case') or ''
                 if extra_case not in ('', *SYNTHETIC_EXTRAS):
                     raise ValueError('Unknown optional draft-document scenario.')
                 result = review_with_local_llm(
-                    extract_pdf_text(invoice), extract_pdf_text(packing),
+                    invoice_text, packing_text,
                     SYNTHETIC_EXTRAS.get(extra_case, {}),
                     {'source': 'SYNTHETIC SAMPLE', 'case': case, 'extra_case': extra_case},
                     use_llm=use_llm, model=model,
@@ -94,24 +104,8 @@ class Handler(BaseHTTPRequestHandler):
                 extras = {kind: decode(f'{kind}_base64') for kind in ('bol', 'coo', 'decl')
                           if data.get(f'{kind}_base64')}
                 pdfs = {'invoice': invoice_pdf, 'packing': packing_pdf, **extras}
-                extracted = {kind: extract_pdf_text(blob) for kind, blob in pdfs.items()}
-                original_extracted = dict(extracted)
-                ocr_status = {'enabled': use_gemini_ocr, 'status': 'disabled', 'documents_processed': []}
-                if use_gemini_ocr:
-                    from gemini_ocr import transcribe_pdf, GeminiUnavailable
-                    try:
-                        for kind, blob in pdfs.items():
-                            # Visual extraction is attempted only for documents with no selectable text.
-                            if not extracted[kind].strip():
-                                extracted[kind] = transcribe_pdf(blob, kind)
-                                ocr_status['documents_processed'].append(kind)
-                        ocr_status['status'] = 'applied' if ocr_status['documents_processed'] else 'not_needed'
-                    except GeminiUnavailable as exc:
-                        # Do not mix partial AI transcription with original text after a failed bundle.
-                        extracted = original_extracted
-                        ocr_status['documents_processed'] = []
-                        ocr_status['status'] = 'fallback'
-                        ocr_status['warning'] = str(exc)
+                from pdf_review import extract_bundle, apply_coverage
+                extracted, ocr_status, coverage_issues = extract_bundle(pdfs, use_gemini_ocr)
                 result = review_with_local_llm(
                     extracted['invoice'], extracted['packing'],
                     {kind: extracted[kind] for kind in extras},
@@ -122,21 +116,7 @@ class Handler(BaseHTTPRequestHandler):
                      'gemini_ocr': ocr_status},
                     use_llm=use_llm, model=model,
                 )
-                result['ocr'] = ocr_status
-                if ocr_status['status'] == 'applied':
-                    # Preserve every unreadable token as an explicit review issue.
-                    for kind in ocr_status['documents_processed']:
-                        result['issues'].append({
-                            'severity': 'amber', 'code': 'AI_OCR_TRANSCRIPTION_REVIEW',
-                            'field': kind, 'label': f'{kind.title()} OCR transcription',
-                            'detail': 'This document was transcribed by a vision model. Values and table rows must be checked against the original PDF.',
-                            'action': 'Open the original document and confirm every extracted value and line item before relying on comparisons.',
-                            'source_documents': [kind],
-                        })
-                    result['summary']['flags'] = len(result['issues'])
-                    result['summary']['critical'] = sum(i['severity'] == 'red' for i in result['issues'])
-                    result['summary']['review'] = sum(i['severity'] == 'amber' for i in result['issues'])
-                    result['status'] = 'red' if result['summary']['critical'] else 'amber'
+                result = apply_coverage(result, ocr_status, coverage_issues)
 
             else:
                 raise ValueError('Choose sample, upload, or text review.')
@@ -167,7 +147,8 @@ def main():
     parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--open', action='store_true', help='Open browser automatically')
     args = parser.parse_args()
-    if not all((SAMPLES / f"{case['id']}_invoice.pdf").exists() for case in CASES):
+    pdf_cases = [case for case in CASES if case['id'] not in ('multi_line_textile', 'multi_line_textile_error')]
+    if not all((SAMPLES / f"{case['id']}_invoice.pdf").exists() for case in pdf_cases):
         from make_samples import generate
         generate()
     address = ('127.0.0.1', args.port)

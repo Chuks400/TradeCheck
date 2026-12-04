@@ -94,8 +94,11 @@
     } else if (llm.status === 'fallback') {
       llmMessage = 'LLM UNAVAILABLE — rule-only review completed. '+String(llm.warning || 'Check Ollama installation.');
     }
+    const ocr = result.ocr || {};
+    if (ocr.status === 'applied') llmMessage += ' | GEMINI OCR — ' + (ocr.documents_processed || []).join(', ') + ' transcribed; manual verification required.';
+    else if (ocr.status === 'fallback') llmMessage += ' | GEMINI OCR FALLBACK — ' + String(ocr.warning || 'OCR unavailable; original extraction retained.');
     $('llmStatus').textContent = llmMessage;
-    $('llmStatus').className = 'llm-status '+(llm.status === 'applied' ? 'active' : llm.status === 'fallback' ? 'fallback' : '');
+    $('llmStatus').className = 'llm-status '+(llm.status === 'applied' || ocr.status === 'applied' ? 'active' : llm.status === 'fallback' || ocr.status === 'fallback' ? 'fallback' : '');
     const addedPerDoc = Object.entries(llm.added_fields || {}).filter(([,fields]) => fields && fields.length);
     if (addedPerDoc.length) {
       $('llmAddedFields').textContent = 'Model-extracted fields — ' + addedPerDoc.map(([kind,fields]) => kind + ': ' + fields.join(', ')).join('; ') + '. Confirm them against the originals; findings based only on these values stop at amber.';
@@ -115,6 +118,18 @@
     else $('issuesList').innerHTML=result.issues.map(it => `<div class="issue ${escapeHtml(it.severity)}"><div class="title"><span>${escapeHtml(it.label)} — ${escapeHtml(it.code.replaceAll('_',' ').toLowerCase())}</span><span class="level">${escapeHtml(it.severity).toUpperCase()}</span></div><p>${escapeHtml(it.detail)}</p><p><strong>Recommended action:</strong> ${escapeHtml(it.action)}</p></div>`).join('');
     const rowFlag = (status) => status === 'mismatch' ? 'row-flag-red' : status === 'review' ? 'row-flag-amber' : '';
     $('compareRows').innerHTML=result.comparisons.map(it => `<tr class="${rowFlag(it.status)}"><td>${escapeHtml(it.label)}</td><td>${escapeHtml(it.invoice)}</td><td>${escapeHtml(it.packing)}</td><td><span class="status ${escapeHtml(it.status)}">${escapeHtml(it.status)}</span></td></tr>`).join('');
+    const lineItems = result.line_items || {};
+    const lineRows = lineItems.comparisons || [];
+    const lineSummary = lineItems.summary || {};
+    $('lineItemsPanel').classList.toggle('hidden', !lineItems.invoice?.length && !lineItems.packing?.length);
+    $('lineItemsSummary').textContent = (lineSummary.matched_rows || 0) + ' matched of ' + (lineSummary.invoice_rows || 0) + ' invoice / ' + (lineSummary.packing_rows || 0) + ' packing rows';
+    $('lineItemRows').innerHTML = lineRows.map(item => {
+      const a = item.invoice_row || {}, b = item.packing_row || {};
+      const label = a.sku || b.sku || a.description || b.description || 'Unidentified';
+      const quantity = (a.quantity || '—') + ' / ' + (b.quantity || '—');
+      const status = item.status === 'mismatch' ? 'mismatch' : item.status === 'review' ? 'review' : 'match';
+      return `<tr class="${rowFlag(status)}"><td>${escapeHtml(a.row_number ?? '—')}</td><td>${escapeHtml(b.row_number ?? '—')}</td><td>${escapeHtml(label)}</td><td>${escapeHtml(quantity)}</td><td><span class="status ${status}">${status}</span></td></tr>`;
+    }).join('');
     $('invoiceFields').textContent=JSON.stringify(result.invoice_fields,null,2);
     $('packingFields').textContent=JSON.stringify(result.packing_fields,null,2);
     const extra = result.extra_comparisons || [];

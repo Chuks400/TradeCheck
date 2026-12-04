@@ -14,7 +14,7 @@
       <div class="navlabel">PROJECT WORKSPACE</div>
       <nav aria-label="Sections"><a href="#workspace" class="nav-active"><span>▤</span> Document review</a><a href="#process"><span>◇</span> How it works</a><a href="#results"><span>▥</span> Review report</a></nav>
       <div class="sidebar-bottom">
-        <div class="local-box"><span class="dot"></span><span>Runs locally<br/><small>No uploads to the cloud</small></span></div>
+        <div class="local-box"><span class="dot"></span><span>Local-first processing<br/><small>Cloud OCR only when enabled</small></span></div>
         <p>Student prototype for Topic 2<br/>Shenzhou International case study</p>
       </div>
     </aside>
@@ -96,6 +96,7 @@
             <div class="subheading"><h3>Detected issues</h3><span id="issueCount">0 items</span></div><div id="issuesList" class="issues-list"></div>
             <div class="subheading"><h3>Cross-document comparison</h3><span>Invoice vs Packing list</span></div>
             <div class="tablewrap"><table><thead><tr><th>Field</th><th>Invoice</th><th>Packing list</th><th>Result</th></tr></thead><tbody id="compareRows"></tbody></table></div>
+            <div id="lineItemsPanel" class="hidden"><div class="subheading"><h3>Product line reconciliation</h3><span id="lineItemsSummary"></span></div><div class="tablewrap"><table><thead><tr><th>Invoice line</th><th>Packing-list line</th><th>SKU / Style</th><th>Quantity</th><th>Result</th></tr></thead><tbody id="lineItemRows"></tbody></table></div></div>
             <div id="extraResults" class="hidden">
               <div class="subheading"><h3>Optional draft-document comparisons</h3><span>Against invoice or packing list</span></div>
               <div class="tablewrap"><table><thead><tr><th>Document</th><th>Field</th><th>Reference</th><th>Draft value</th><th>Result</th></tr></thead><tbody id="extraRows"></tbody></table></div>

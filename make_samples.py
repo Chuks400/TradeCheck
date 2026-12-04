@@ -40,6 +40,13 @@ CASES = [
     {'id': 'bad_invoice_total', 'title': 'Incorrect invoice calculation', 'description': 'Invoice amount does not equal quantity times unit price.', 'changes_invoice': {'total_value_usd':'22000.00'}, 'changes_packing': {}},
 ]
 
+CASES.extend([
+    {'id': 'multi_line_textile', 'title': 'Multi-line textile export',
+     'description': 'Four fictional textile product variants; invoice and packing-list rows are deliberately in different orders.'},
+    {'id': 'multi_line_textile_error', 'title': 'Multi-line textile discrepancies',
+     'description': 'A product quantity and invoice line amount are intentionally inconsistent.'},
+])
+
 INVOICE_FIELDS = [
     ('Invoice No', 'invoice_number'), ('Invoice Date', 'invoice_date'), ('Exporter', 'exporter'),
     ('Consignee', 'consignee'), ('Purchase Order', 'po_number'), ('Description of Goods', 'description'),
@@ -124,13 +131,14 @@ def make_declaration(path):
 
 
 def generate():
-    for case in CASES:
+    pdf_cases = [case for case in CASES if case['id'] not in ('multi_line_textile', 'multi_line_textile_error')]
+    for case in pdf_cases:
         inv = {**BASE, **case['changes_invoice']}
         pack = {**BASE, **case['changes_packing']}
         make_doc(OUTPUT / f"{case['id']}_invoice.pdf", 'Commercial Invoice', inv)
         make_doc(OUTPUT / f"{case['id']}_packing.pdf", 'Packing List', pack)
     make_declaration(OUTPUT / 'declaration_draft.pdf')
-    print(f'Generated {2*len(CASES)} invoice/packing PDFs and 1 declaration draft in {OUTPUT}')
+    print(f'Generated {2*len(pdf_cases)} invoice/packing PDFs and 1 declaration draft in {OUTPUT}')
 
 if __name__ == '__main__':
     generate()
