@@ -21,7 +21,7 @@ The proposed users are exporters' trade-document preparation and compliance team
 
 ## Verifiable prototype evidence (2026-12-05)
 
-- **97 Python automated tests passed** on the user's Windows laptop, including local API upload contract, two-page limits, missing-field routing, line-item arithmetic, and the new OCR corroboration rules.
+- **98 Python automated tests passed** on the user's Windows laptop, including local API upload contract, two-page limits, missing-field routing, line-item arithmetic, and the new OCR corroboration rules.
 - A separate **five-case synthetic textile holdout** was generated as ten PDFs plus five ground-truth JSON files. The data and layouts were authored for this evaluation, not sampled from real Shenzhou records.
 - Native-text baseline: **325/325 expected values exact**, **5/5 cases correctly triaged**, **0 false-green cases**, with per-case script processing time roughly **0.048–0.076 seconds**. These numbers do not measure scanned-image extraction, human review, or live operational accuracy.
 - Image-only fixture pages have no embedded text layer; the tests confirm that OCR OFF requires review.

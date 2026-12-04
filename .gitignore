@@ -17,3 +17,11 @@ evaluation/report.md
 .secrets/
 results/gemini_live_api_smoke.json
 
+
+
+# Local model transfer intermediates and diagnostic smoke artifacts (never commit weights).
+results/qwen3vl_instruct_download.temp
+results/qwen3vl_parallel_parts/
+results/qwen3vl_parallel_download.ps1
+results/qwen3_vl_live_smoke.log
+results/qwen3_vl_live_smoke.py
