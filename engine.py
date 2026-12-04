@@ -388,6 +388,12 @@ def review_texts(invoice_text: str, packing_text: str, metadata: dict | None = N
 
     for side, flds, original in (("invoice", invoice, invoice_text), ("packing list", packing, packing_text)):
         kind = "invoice" if side == "invoice" else "packing"
+        if "[UNREADABLE]" in original.upper():
+            checks += 1
+            issue("amber", "UNREADABLE_SOURCE_CONTENT", kind,
+                  f"{side.title()} contains one or more unreadable cells in its extracted text.",
+                  "Inspect the original page and manually enter or confirm each unreadable value.",
+                  source_documents=(kind,))
         if not original.strip():
             checks += 1
             issue("red", "NO_EXTRACTABLE_TEXT", kind, f"No extractable text in the {side}. This may be a scanned PDF.",
@@ -517,7 +523,8 @@ def review_texts(invoice_text: str, packing_text: str, metadata: dict | None = N
         else:
             passes += 1
 
-    # Human-friendly status: RED -> stop and investigate; AMBER -> human review; GREEN -> no detected issues.
+    # Missing/unreadable required fields are critical. A GREEN result is allowed
+    # only when all required fields are present and all implemented checks pass.
     risk = "red" if any(i["severity"] == "red" for i in issues) else ("amber" if issues else "green")
     output = {
         "status": risk,
@@ -534,6 +541,14 @@ def review_texts(invoice_text: str, packing_text: str, metadata: dict | None = N
         "comparisons": comparisons,
         "issues": issues,
         "metadata": metadata or {},
+        "extraction_quality": {
+            "invoice_has_text": bool(invoice_text.strip()),
+            "packing_has_text": bool(packing_text.strip()),
+            "invoice_unreadable_markers": invoice_text.upper().count("[UNREADABLE]"),
+            "packing_unreadable_markers": packing_text.upper().count("[UNREADABLE]"),
+            "required_fields_complete": all(bool(invoice.get(f)) for f in REQUIRED["invoice"]) and
+                                            all(bool(packing.get(f)) for f in REQUIRED["packing"]),
+        },
         "limitations": [
             "Prototype only: does not issue or legally approve trade documents.",
             "Supports one product line per document; multi-line invoices need further development.",

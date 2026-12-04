@@ -61,6 +61,8 @@
         }
       }
       data.use_llm = $('useLlm').checked;
+      data.use_gemini_ocr = $('useGeminiOcr').checked;
+      if (data.use_gemini_ocr && activeTab !== 'upload') throw new Error('Gemini OCR is available only for uploaded PDFs.');
       data.llm_model = $('llmModel').value.trim() || 'qwen2.5:3b';
       const response = await fetch('/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
       const result = await response.json();

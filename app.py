@@ -56,6 +56,7 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(length))
             mode = data.get('mode')
             use_llm = data.get('use_llm') is True
+            use_gemini_ocr = data.get('use_gemini_ocr') is True
             model = data.get('llm_model') or DEFAULT_MODEL
             if mode == 'sample':
                 case = data.get('sample')
@@ -89,20 +90,58 @@ class Handler(BaseHTTPRequestHandler):
                         return base64.b64decode(encoded, validate=True)
                     except (binascii.Error, ValueError):
                         raise ValueError('Invalid PDF data.')
+                invoice_pdf, packing_pdf = decode('invoice_base64'), decode('packing_base64')
                 extras = {kind: decode(f'{kind}_base64') for kind in ('bol', 'coo', 'decl')
                           if data.get(f'{kind}_base64')}
+                pdfs = {'invoice': invoice_pdf, 'packing': packing_pdf, **extras}
+                extracted = {kind: extract_pdf_text(blob) for kind, blob in pdfs.items()}
+                original_extracted = dict(extracted)
+                ocr_status = {'enabled': use_gemini_ocr, 'status': 'disabled', 'documents_processed': []}
+                if use_gemini_ocr:
+                    from gemini_ocr import transcribe_pdf, GeminiUnavailable
+                    try:
+                        for kind, blob in pdfs.items():
+                            # Visual extraction is attempted only for documents with no selectable text.
+                            if not extracted[kind].strip():
+                                extracted[kind] = transcribe_pdf(blob, kind)
+                                ocr_status['documents_processed'].append(kind)
+                        ocr_status['status'] = 'applied' if ocr_status['documents_processed'] else 'not_needed'
+                    except GeminiUnavailable as exc:
+                        # Do not mix partial AI transcription with original text after a failed bundle.
+                        extracted = original_extracted
+                        ocr_status['documents_processed'] = []
+                        ocr_status['status'] = 'fallback'
+                        ocr_status['warning'] = str(exc)
                 result = review_with_local_llm(
-                    extract_pdf_text(decode('invoice_base64')),
-                    extract_pdf_text(decode('packing_base64')),
-                    {kind: extract_pdf_text(blob) for kind, blob in extras.items()},
+                    extracted['invoice'], extracted['packing'],
+                    {kind: extracted[kind] for kind in extras},
                     {'source': 'USER-UPLOADED PDFS (IN-MEMORY)',
                      'invoice_name': str(data.get('invoice_name', 'invoice.pdf'))[:100],
                      'packing_name': str(data.get('packing_name', 'packing.pdf'))[:100],
-                     'optional_docs': list(extras)},
+                     'optional_docs': list(extras),
+                     'gemini_ocr': ocr_status},
                     use_llm=use_llm, model=model,
                 )
+                result['ocr'] = ocr_status
+                if ocr_status['status'] == 'applied':
+                    # Preserve every unreadable token as an explicit review issue.
+                    for kind in ocr_status['documents_processed']:
+                        result['issues'].append({
+                            'severity': 'amber', 'code': 'AI_OCR_TRANSCRIPTION_REVIEW',
+                            'field': kind, 'label': f'{kind.title()} OCR transcription',
+                            'detail': 'This document was transcribed by a vision model. Values and table rows must be checked against the original PDF.',
+                            'action': 'Open the original document and confirm every extracted value and line item before relying on comparisons.',
+                            'source_documents': [kind],
+                        })
+                    result['summary']['flags'] = len(result['issues'])
+                    result['summary']['critical'] = sum(i['severity'] == 'red' for i in result['issues'])
+                    result['summary']['review'] = sum(i['severity'] == 'amber' for i in result['issues'])
+                    result['status'] = 'red' if result['summary']['critical'] else 'amber'
+
             else:
                 raise ValueError('Choose sample, upload, or text review.')
+            if mode != 'upload' and use_gemini_ocr:
+                raise ValueError('Gemini OCR is available only for uploaded PDF documents.')
             self.json_response(200, result)
         except (ValueError, TypeError, KeyError, json.JSONDecodeError) as e:
             self.json_response(400, {'error': str(e)})

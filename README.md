@@ -128,6 +128,26 @@ Review **the same 7 document pairs** manually and record who spotted which known
 - **No proof of Shenzhou's internal deficiency:** the public company data supports why export operations matter, not that Shenzhou has a high document-error rate.
 - **Results are advisory:** a GREEN outcome means no **implemented** check detected a problem, not that documents are compliant.
 
+## Competition-final reliability work (in progress)
+
+The finals feedback identified two priorities: improve extraction/review of scanned and multi-line textile export documents, and make sure incomplete extraction is never presented as a clean approval.
+
+Current hardening in the development branch:
+- Missing required invoice or packing-list fields remain RED.
+- Explicit `[UNREADABLE]` markers from a vision transcription produce an AMBER human-review finding.
+- The JSON result includes an `extraction_quality` object showing required-field completeness and unreadable markers.
+- Optional Gemini PDF vision transcription is available only for uploaded PDFs and only when the user explicitly enables it. It requires `GEMINI_API_KEY` in the local process environment. The Gemini free tier may use submitted content to improve Google's products; do not send confidential shipment documents on the free tier.
+- Any document transcribed by Gemini receives a mandatory human-review finding. This is an OCR assist, not an approval decision.
+
+To enable Gemini OCR in PowerShell for the current session:
+```powershell
+$env:GEMINI_API_KEY = "YOUR_API_KEY"
+$env:GEMINI_OCR_MODEL = "gemini-2.5-flash"
+py app.py --port 8766 --open
+```
+
+Use fictional or public test documents for the competition demonstration. Do not commit API keys. Multi-line-item extraction and independent scanned/multi-line textile test coverage are still under development; do not claim those capabilities are complete until regression tests demonstrate them.
+
 ## Code guide
 
 For a step-by-step explanation of the architecture, source files, review pipeline, JSON output, optional local LLM, setup, tests and research limitations, see the [TradeCheck Code Guide](CODE_GUIDE.md).

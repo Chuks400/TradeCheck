@@ -52,7 +52,7 @@
             </select></div>
           </div>
           <div id="tab-upload" class="tabpanel hidden">
-            <p class="panel-note">Use text-based PDF documents. Scanned image-only PDFs are not yet supported. Documents are processed in memory on this computer.</p>
+            <p class="panel-note">Selectable-text PDFs are processed locally. For image-only scanned PDFs, explicitly enable Gemini vision OCR below; those PDFs are sent to Google's API and require a configured API key. OCR results always require human verification.</p>
             <div class="upload-grid"><label class="file-upload"><span class="file-symbol">▧</span><strong>Commercial invoice</strong><small id="invoiceName">Choose PDF (max 8 MB)</small><input id="invoiceFile" type="file" accept="application/pdf,.pdf" /></label><label class="file-upload"><span class="file-symbol">▤</span><strong>Packing list</strong><small id="packingName">Choose PDF (max 8 MB)</small><input id="packingFile" type="file" accept="application/pdf,.pdf" /></label></div>
             <p class="panel-note">Optional draft documents (text-based PDFs; you can leave them empty):</p>
             <div class="upload-grid three">
@@ -74,9 +74,10 @@
             </div>
           </div>
           <div class="llm-config">
+            <label class="llm-check" for="useGeminiOcr"><input id="useGeminiOcr" type="checkbox" /> <span><strong>Use Gemini vision OCR for scanned PDFs</strong><small>Optional cloud processing · requires GEMINI_API_KEY on this computer</small></span></label>
             <label class="llm-check" for="useLlm"><input id="useLlm" type="checkbox" /> <span><strong>Use local LLM for field extraction</strong><small>Optional · Ollama must be installed and running</small></span></label>
             <div class="llm-model"><label for="llmModel">OLLAMA MODEL</label><input id="llmModel" type="text" value="qwen2.5:3b" maxlength="70" spellcheck="false" /></div>
-            <p>Documents stay on this computer. The LLM suggests fields; deterministic checks still detect discrepancies. If Ollama is unavailable, rule-based checks continue.</p>
+            <p>Local Qwen processing stays on this computer. Gemini OCR sends only scanned PDFs to Google's API when explicitly enabled; configure GEMINI_API_KEY first. AI-transcribed documents always require human verification.</p>
           </div>
           <div class="actionline"><button id="runButton" class="primary" type="button"><span id="runIcon">↗</span> <span id="runLabel">Run document checks</span></button><span class="action-detail">Advisory checks only · No customs or legal rulings</span></div>
           <div id="errorBox" class="errorbox hidden" role="alert"></div>
