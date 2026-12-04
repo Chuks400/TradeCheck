@@ -2,11 +2,15 @@
 from __future__ import annotations
 import base64
 import json
-from urllib.request import Request, urlopen
+from urllib.request import Request, build_opener, ProxyHandler
+
+# Never forward locally processed documents through a configured system proxy.
+urlopen = build_opener(ProxyHandler({})).open
 from urllib.error import HTTPError, URLError
 
 OLLAMA_CHAT_URL = "http://127.0.0.1:11434/api/chat"
-DEFAULT_VISION_MODEL = "qwen3-vl:2b"
+DEFAULT_VISION_MODEL = "qwen3-vl:2b-instruct"
+SUPPORTED_VISION_MODELS = frozenset({"qwen3-vl:2b-instruct", "qwen3-vl:2b", "qwen3-vl:2b-thinking"})
 MAX_OUTPUT_CHARS = 100_000
 
 class LocalVisionUnavailable(RuntimeError):
@@ -20,13 +24,16 @@ def transcribe_pdf_page(pdf_bytes: bytes, document_kind: str, model: str = DEFAU
         raise ValueError("Unsupported document type for local vision OCR.")
     if not isinstance(model, str) or not model or len(model) > 70 or any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.:-" for c in model):
         raise ValueError("Invalid Ollama vision model name.")
+    if model not in SUPPORTED_VISION_MODELS:
+        raise ValueError("Select a supported local Qwen3-VL model; cloud model tags are not allowed.")
     try:
-        import fitz
+        import pymupdf as fitz
         with fitz.open(stream=pdf_bytes, filetype="pdf") as doc:
             if doc.page_count != 1 or doc.needs_pass:
                 raise ValueError("Local vision OCR accepts one unencrypted PDF page at a time.")
             page = doc[0]
-            pix = page.get_pixmap(matrix=fitz.Matrix(1.7, 1.7), colorspace=fitz.csRGB, alpha=False)
+            scale = min(1.7, 2400 / max(page.rect.width, page.rect.height))
+            pix = page.get_pixmap(matrix=fitz.Matrix(scale, scale), colorspace=fitz.csRGB, alpha=False)
             image_bytes = pix.tobytes("jpeg")
     except ValueError:
         raise
@@ -39,8 +46,8 @@ def transcribe_pdf_page(pdf_bytes: bytes, document_kind: str, model: str = DEFAU
         "tables as pipe-delimited rows, one row per line. Do not infer, correct, translate, "
         "summarise or invent values. Mark any unreadable cell [UNREADABLE]. Document type: " + document_kind + "."
     )
-    body = {"model": model, "stream": False,
-            "options": {"temperature": 0, "num_predict": 4096},
+    body = {"model": model, "stream": False, "think": False,
+            "options": {"temperature": 0, "num_predict": 1024},
             "messages": [{"role": "user", "content": prompt,
                           "images": [base64.b64encode(image_bytes).decode("ascii")]}]}
     req = Request(OLLAMA_CHAT_URL, data=json.dumps(body).encode("utf-8"),
@@ -56,7 +63,10 @@ def transcribe_pdf_page(pdf_bytes: bytes, document_kind: str, model: str = DEFAU
         raise LocalVisionUnavailable("Ollama is unavailable or the local vision request timed out.") from exc
     except (ValueError, UnicodeError) as exc:
         raise LocalVisionUnavailable("Ollama returned an invalid vision response.") from exc
-    content = data.get("message", {}).get("content", "") if isinstance(data, dict) else ""
+    if not isinstance(data, dict) or data.get("done") is not True or data.get("done_reason") != "stop":
+        raise LocalVisionUnavailable("Qwen3-VL returned an incomplete or truncated response.")
+    message = data.get("message")
+    content = message.get("content", "") if isinstance(message, dict) else ""
     if not isinstance(content, str) or not content.strip() or len(content) > MAX_OUTPUT_CHARS:
         raise LocalVisionUnavailable("Qwen3-VL returned no usable transcription.")
     return content.strip()

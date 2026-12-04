@@ -24,7 +24,7 @@ class UIChecks(unittest.TestCase):
         html = (ROOT / "web/index.html").read_text(encoding="utf-8")
         self.assertIn('id="useLocalVision"', html)
         self.assertIn('id="visionModel"', html)
-        self.assertIn('value="qwen3-vl:2b"', html)
+        self.assertIn('value="qwen3-vl:2b-instruct"', html)
 
     def test_gemini_toggle_routes_sample_tab_users_to_upload(self):
         js = (ROOT / "web/app.js").read_text(encoding="utf-8")

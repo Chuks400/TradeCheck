@@ -29,8 +29,8 @@ ALIASES = {
     "line_total": {"amount", "line amount", "line total", "total price", "total amount",
                    "value", "amount usd", "金额", "总价"},
     "cartons": {"cartons", "ctn", "ctns", "carton qty", "packages", "package count", "件数", "箱数"},
-    "gross_kg": {"gross weight", "gross wt", "gross kg", "g w", "g w kg", "毛重"},
-    "net_kg": {"net weight", "net wt", "net kg", "n w", "n w kg", "净重"},
+    "gross_kg": {"gross weight", "gross weight kg", "gross wt", "gross wt kg", "gross kg", "g w", "g w kg", "毛重"},
+    "net_kg": {"net weight", "net weight kg", "net wt", "net wt kg", "net kg", "n w", "n w kg", "净重"},
 }
 LABELS = {
     "sku": "SKU / style", "description": "Product description", "hs_code": "HS code",
@@ -399,6 +399,29 @@ def compare_line_items(invoice: dict, packing: dict, compare_values, description
                 "fields": [], "status": "review" if is_ambiguous else "mismatch",
             })
 
+    # Per-line weight checks also apply when only the packing list carries weights.
+    for side, rows in (("invoice", left), ("packing", right)):
+        for row in rows:
+            gross, net = row.get("gross_kg"), row.get("net_kg")
+            if gross and net:
+                result["checks"] += 1
+                g = compare_values("gross_kg", gross, gross)[1]
+                n = compare_values("net_kg", net, net)[1]
+                if g is None or n is None:
+                    severity, code = "amber", "LINE_ITEM_WEIGHT_UNREADABLE"
+                elif g < n or g < 0 or n < 0:
+                    severity, code = "red", "LINE_ITEM_WEIGHT_RULE"
+                else:
+                    result["passed"] += 1
+                    continue
+                result["issues"].append({
+                    "severity": severity, "code": code, "field": "gross_kg",
+                    "label": f"{side.title()} line {row['row_number']}: weights",
+                    "detail": "Gross and net weights must be readable, non-negative, and gross must be at least net.",
+                    "action": "Confirm the actual product-row weights in the source.",
+                    "invoice_value": gross, "packing_value": net, "confidence": None,
+                    "source_documents": [side],
+                })
     # Per-line arithmetic check: quantity x unit price must reconcile to the row amount.
     for row in left:
         qty, price, amount = (row.get(k) for k in ("quantity", "unit_price", "line_total"))

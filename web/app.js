@@ -59,11 +59,11 @@
       const response = await fetch('/api/ollama/status', {cache:'no-store'});
       const status = await response.json();
       if (status.available && status.vision_model_installed) {
-        node.textContent = 'Ollama online · ' + String(status.vision_model) + ' installed · local vision OCR ready';
+        node.textContent = 'Ollama online · ' + String(status.vision_model) + ' installed · available for local vision OCR';
         node.className = 'gemini-key-status ready';
         $('useLocalVision').disabled = false;
       } else if (status.available) {
-        node.textContent = 'Ollama online, but Qwen3-VL is not installed. Run: ollama pull qwen3-vl:2b';
+        node.textContent = 'Ollama online, but Qwen3-VL is not installed. Run: ollama pull qwen3-vl:2b-instruct';
         node.className = 'gemini-key-status missing';
         $('useLocalVision').disabled = true;
       } else {
@@ -141,7 +141,7 @@
       data.use_llm = $('useLlm').checked;
       data.use_gemini_ocr = geminiEnabled && activeTab === 'upload';
       data.use_local_vision = $('useLocalVision').checked && activeTab === 'upload';
-      data.vision_model = $('visionModel').value.trim() || 'qwen3-vl:2b';
+      data.vision_model = $('visionModel').value.trim() || 'qwen3-vl:2b-instruct';
       if (data.use_gemini_ocr && !geminiKeyConfigured) throw new Error('Gemini API key is not configured on this computer.');
       data.llm_model = $('llmModel').value.trim() || 'qwen2.5:3b';
       const response = await fetch('/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
@@ -212,7 +212,7 @@
       const a = item.invoice_row || {}, b = item.packing_row || {};
       const label = a.sku || b.sku || a.description || b.description || 'Unidentified';
       const quantity = (a.quantity || '—') + ' / ' + (b.quantity || '—');
-      const status = item.status === 'mismatch' ? 'mismatch' : item.status === 'review' ? 'review' : 'match';
+      const status = item.status === 'mismatch' || item.status === 'red' ? 'mismatch' : item.status === 'review' ? 'review' : 'match';
       return `<tr class="${rowFlag(status)}"><td>${escapeHtml(a.row_number ?? '—')}</td><td>${escapeHtml(b.row_number ?? '—')}</td><td>${escapeHtml(label)}</td><td>${escapeHtml(quantity)}</td><td><span class="status ${status}">${status}</span></td></tr>`;
     }).join('');
     $('invoiceFields').textContent=JSON.stringify(result.invoice_fields,null,2);

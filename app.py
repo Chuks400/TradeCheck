@@ -17,6 +17,7 @@ import webbrowser
 from engine import MAX_FILE_BYTES, extract_pdf_text
 from extended_review import SYNTHETIC_EXTRAS
 from llm_review import DEFAULT_MODEL, review_with_local_llm
+from qwen3_vl_ocr import DEFAULT_VISION_MODEL, SUPPORTED_VISION_MODELS
 from make_samples import CASES
 from multi_line_samples import INVOICE as MULTILINE_INVOICE, PACKING as MULTILINE_PACKING, INVOICE_ERROR as MULTILINE_INVOICE_ERROR, PACKING_ERROR as MULTILINE_PACKING_ERROR
 
@@ -34,17 +35,17 @@ class Handler(BaseHTTPRequestHandler):
             return self.json_response(200, {'ok': True, 'name': 'TradeCheck Lab', 'version': '0.3.0'})
         if pathname == '/api/ollama/status':
             try:
-                from urllib.request import urlopen
-                with urlopen('http://127.0.0.1:11434/api/tags', timeout=3) as response:
+                from urllib.request import build_opener, ProxyHandler
+                with build_opener(ProxyHandler({})).open('http://127.0.0.1:11434/api/tags', timeout=3) as response:
                     tags = json.loads(response.read(500_000).decode('utf-8'))
                 names = [item.get('name', '') for item in tags.get('models', []) if isinstance(item, dict)]
-                vision_model = 'qwen3-vl:2b'
-                installed = vision_model in names or any(n.startswith(vision_model + ':') for n in names)
+                vision_model = DEFAULT_VISION_MODEL
+                installed = vision_model in names
                 return self.json_response(200, {'available': True, 'vision_model': vision_model,
                                                 'vision_model_installed': installed,
                                                 'models': names})
             except Exception:
-                return self.json_response(200, {'available': False, 'vision_model': 'qwen3-vl:2b',
+                return self.json_response(200, {'available': False, 'vision_model': DEFAULT_VISION_MODEL,
                                                 'vision_model_installed': False, 'models': []})
         if pathname == '/api/gemini/status':
             configured = bool(os.getenv('GEMINI_API_KEY', '').strip())
@@ -88,7 +89,9 @@ class Handler(BaseHTTPRequestHandler):
             use_llm = data.get('use_llm') is True
             use_gemini_ocr = data.get('use_gemini_ocr') is True
             use_local_vision = data.get('use_local_vision') is True
-            vision_model = data.get('vision_model') or 'qwen3-vl:2b'
+            vision_model = data.get('vision_model') or DEFAULT_VISION_MODEL
+            if use_local_vision and (not isinstance(vision_model, str) or vision_model not in SUPPORTED_VISION_MODELS):
+                raise ValueError('Choose a supported local Qwen3-VL model.')
             model = data.get('llm_model') or DEFAULT_MODEL
             if (use_gemini_ocr or use_local_vision) and mode != 'upload':
                 raise ValueError('PDF vision OCR is only available for uploaded PDF documents.')

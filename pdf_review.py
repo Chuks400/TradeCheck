@@ -1,7 +1,9 @@
 """Page-level PDF coverage checks and opt-in Gemini transcription."""
 from __future__ import annotations
 from time import perf_counter
-import fitz
+import pymupdf as fitz
+from independent_ocr import windows_ocr, transcripts_agree
+from qwen3_vl_ocr import DEFAULT_VISION_MODEL
 from engine import MAX_FILE_BYTES, MAX_TEXT
 
 MAX_GEMINI_PAGES_PER_REVIEW = 2
@@ -9,16 +11,18 @@ MAX_GEMINI_PAGES_PER_REVIEW = 2
 
 def extract_bundle(pdfs, use_gemini=False, transcriber=None,
                    use_local_vision=False, local_transcriber=None,
-                   local_vision_model="qwen3-vl:2b"):
+                   local_vision_model=DEFAULT_VISION_MODEL, independent_transcriber=None):
     from gemini_ocr import transcribe_pdf, GeminiUnavailable
     from qwen3_vl_ocr import transcribe_pdf_page, LocalVisionUnavailable
     transcriber = transcriber or transcribe_pdf
     local_transcriber = local_transcriber or transcribe_pdf_page
+    independent_transcriber = independent_transcriber or windows_ocr
     started = perf_counter()
     texts, coverage, issues = {}, {}, []
     processed = []
     attempted_pages = set()
-    failed = False
+    local_failed = False
+    gemini_failed = False
     limited = False
 
     def flag(kind, code, detail):
@@ -48,6 +52,7 @@ def extract_bundle(pdfs, use_gemini=False, transcriber=None,
                 image_dominant = image_area >= 0.25 * page.rect.get_area()
                 needs_review = not native.strip() or image_dominant
                 mode = "native"
+                corroboration = "not_applicable"
                 text = native
                 if needs_review:
                     mode = "unverified"
@@ -72,21 +77,30 @@ def extract_bundle(pdfs, use_gemini=False, transcriber=None,
                             limited = True
 
                     # Local Qwen3-VL is attempted first and never sends content to a cloud.
-                    if use_local_vision and not failed and page_allowed:
+                    if use_local_vision and not local_failed and page_allowed:
                         try:
                             text = local_transcriber(single_page_bytes(), kind, local_vision_model)
                             if not isinstance(text, str) or not text.strip():
                                 raise LocalVisionUnavailable("Empty local vision transcript.")
                             processed.append({"document": kind, "page": i + 1, "provider": "ollama", "model": local_vision_model})
                             mode = "qwen3-vl"
+                            # Do not trust even plausible AI output until a separate
+                            # OCR engine independently reads the original page.
+                            try:
+                                independent = independent_transcriber(single_page_bytes())
+                                corroboration = "matched" if transcripts_agree(text, independent) else "mismatch"
+                            except Exception:
+                                corroboration = "unavailable"
+                            if corroboration != "matched":
+                                flag(kind, "LOCAL_VISION_UNCORROBORATED",
+                                     f"Page {i+1}: independent OCR {corroboration}; confirm values against the original before finalising.")
                         except (LocalVisionUnavailable, ValueError, OSError):
-                            if not use_gemini:
-                                failed = True
+                            local_failed = True
                     elif use_local_vision and not page_allowed:
                         limited = True
 
                     # Gemini is an independent opt-in and may serve as fallback only if enabled.
-                    if mode == "unverified" and use_gemini and not failed and page_allowed:
+                    if mode == "unverified" and use_gemini and not gemini_failed and page_allowed:
                         try:
                             text = transcriber(single_page_bytes(), kind)
                             if not isinstance(text, str) or not text.strip():
@@ -96,16 +110,16 @@ def extract_bundle(pdfs, use_gemini=False, transcriber=None,
                             flag(kind, "AI_OCR_TRANSCRIPTION_REVIEW",
                                  f"Page {i+1}: Gemini transcription is cloud-assisted; verify its extracted values against the original.")
                         except (GeminiUnavailable, ValueError, OSError):
-                            failed = True
+                            gemini_failed = True
                             text = native
 
                     if mode == "unverified" and (use_local_vision or use_gemini) and len(processed) >= MAX_GEMINI_PAGES_PER_REVIEW:
                         limited = True
                     if mode == "unverified":
-                        if use_local_vision and failed:
+                        if use_local_vision and local_failed and not use_gemini:
                             flag(kind, "LOCAL_VISION_STOPPED",
                                  f"Page {i+1}: local vision processing failed or stopped; this page remains unverified.")
-                        elif use_gemini and failed:
+                        elif use_gemini and gemini_failed:
                             flag(kind, "GEMINI_OCR_STOPPED",
                                  f"Page {i+1}: Gemini OCR stopped after an earlier request failed; this page remains unverified.")
                         elif limited:
@@ -121,14 +135,16 @@ def extract_bundle(pdfs, use_gemini=False, transcriber=None,
                 parts.append(text)
                 records.append({"page": i+1, "method": mode,
                                 "native_characters": len(native.strip()),
-                                "image_dominant": image_dominant})
+                                "image_dominant": image_dominant,
+                                "independent_corroboration": corroboration})
             text = "\n".join(parts)
             if len(text) > MAX_TEXT:
                 flag(kind, "PDF_TEXT_TRUNCATED", "Extracted text exceeded the processing limit.")
                 text = text[:MAX_TEXT]
             texts[kind] = text or "[UNREADABLE]"
             coverage[kind] = records
-    status = {"enabled": bool(use_gemini or use_local_vision), "local_vision_enabled": bool(use_local_vision), "gemini_enabled": bool(use_gemini), "status": ("partial_failure" if (failed or limited) and processed else
+    failed = local_failed or gemini_failed
+    status = {"local_vision_stopped_on_error": local_failed, "gemini_stopped_on_error": gemini_failed, "enabled": bool(use_gemini or use_local_vision), "local_vision_enabled": bool(use_local_vision), "gemini_enabled": bool(use_gemini), "status": ("partial_failure" if (failed or limited) and processed else
               "fallback" if failed or limited else "applied" if processed else
               "not_needed" if (use_gemini or use_local_vision) else "disabled"),
               "documents_processed": sorted({p["document"] for p in processed}),
@@ -137,9 +153,9 @@ def extract_bundle(pdfs, use_gemini=False, transcriber=None,
               "extraction_ms": round((perf_counter() - started) * 1000, 1)}
     warnings = []
     if failed:
-        warnings.append("Vision OCR stopped after the first failed request; remaining scanned pages were not sent.")
+        warnings.append("Each failed vision provider stops after its first error; only an independently enabled provider may continue.")
     if limited:
-        warnings.append(f"Gemini OCR page limit ({MAX_GEMINI_PAGES_PER_REVIEW} per review) reached; remaining scanned pages were not sent.")
+        warnings.append(f"Vision OCR page limit ({MAX_GEMINI_PAGES_PER_REVIEW} per review) reached; remaining scanned pages were not sent.")
     if warnings:
         status["warning"] = " ".join(warnings) + " Unverified pages require manual review."
     return texts, status, issues

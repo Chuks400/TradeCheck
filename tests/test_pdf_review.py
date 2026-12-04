@@ -62,13 +62,58 @@ class PDFPageCoverageTests(unittest.TestCase):
             return "Invoice No: TX-1\\nQuantity: 25\\nCartons: 2"
         _texts, status, issues = extract_bundle(
             {"invoice": two_page_pdf()}, False,
-            use_local_vision=True, local_transcriber=local
+            use_local_vision=True, local_transcriber=local,
+            independent_transcriber=lambda _: "Invoice No: TX-1\\nQuantity: 25\\nCartons: 2"
         )
-        self.assertEqual([("invoice", "qwen3-vl:2b")], calls)
+        self.assertEqual([("invoice", "qwen3-vl:2b-instruct")], calls)
         self.assertEqual("qwen3-vl", status["page_coverage"]["invoice"][1]["method"])
         self.assertEqual("ollama", status["pages_processed"][0]["provider"])
         self.assertFalse(any(i["code"] == "AI_OCR_TRANSCRIPTION_REVIEW" for i in issues))
         self.assertFalse(any(i["code"] == "PDF_PAGE_UNVERIFIED" for i in issues))
+        self.assertEqual("matched", status["page_coverage"]["invoice"][1]["independent_corroboration"])
+        self.assertFalse(any(i["code"] == "LOCAL_VISION_UNCORROBORATED" for i in issues))
+
+    def test_local_vision_disagreement_cannot_be_green(self):
+        _texts, status, issues = extract_bundle(
+            {"invoice": two_page_pdf()}, use_local_vision=True,
+            local_transcriber=lambda *_: "Invoice No: TX-1\nQuantity: 25",
+            independent_transcriber=lambda _: "Invoice No: TX-1\nQuantity: 26",
+        )
+        self.assertEqual("mismatch", status["page_coverage"]["invoice"][1]["independent_corroboration"])
+        self.assertTrue(any(i["code"] == "LOCAL_VISION_UNCORROBORATED" for i in issues))
+        result = {"status": "green", "issues": [], "summary": {
+            "checks": 10, "flags": 0, "critical": 0, "review": 0, "processing_ms": 2.0}}
+        self.assertEqual("amber", apply_coverage(result, status, issues)["status"])
+
+    def test_missing_independent_ocr_is_not_a_green_page(self):
+        def unavailable(_):
+            raise RuntimeError("not available")
+        _texts, status, issues = extract_bundle(
+            {"invoice": two_page_pdf()}, use_local_vision=True,
+            local_transcriber=lambda *_: "Quantity: 25",
+            independent_transcriber=unavailable,
+        )
+        self.assertEqual("unavailable", status["page_coverage"]["invoice"][1]["independent_corroboration"])
+        self.assertTrue(any(i["code"] == "LOCAL_VISION_UNCORROBORATED" for i in issues))
+
+    def test_local_provider_does_not_retry_after_error_with_gemini_enabled(self):
+        from qwen3_vl_ocr import LocalVisionUnavailable
+        local_calls, cloud_calls = [], []
+        def local(*_):
+            local_calls.append(1)
+            raise LocalVisionUnavailable("test")
+        def cloud(*_):
+            cloud_calls.append(1)
+            return "Invoice number: TX-1"
+        _, status, _ = extract_bundle(
+            {"invoice": three_scanned_pages_pdf()}, True, cloud,
+            use_local_vision=True, local_transcriber=local,
+        )
+        self.assertEqual(1, len(local_calls))
+        self.assertEqual(2, len(cloud_calls))
+        self.assertTrue(status["local_vision_stopped_on_error"])
+        self.assertFalse(status["gemini_stopped_on_error"])
+
 
     def test_local_vision_failure_uses_gemini_only_when_cloud_opted_in(self):
         from qwen3_vl_ocr import LocalVisionUnavailable

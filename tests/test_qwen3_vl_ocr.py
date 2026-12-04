@@ -31,7 +31,7 @@ class Qwen3VLOCRTests(unittest.TestCase):
             captured["url"] = request.full_url
             captured["timeout"] = timeout
             captured["body"] = json.loads(request.data.decode("utf-8"))
-            return FakeResponse({"message": {"content": "Invoice No: INV-001\\nQuantity: 25"}})
+            return FakeResponse({"done": True, "done_reason": "stop", "message": {"content": "Invoice No: INV-001\\nQuantity: 25"}})
         with patch("qwen3_vl_ocr.urlopen", fake_urlopen):
             result = transcribe_pdf_page(one_page_pdf(), "invoice", "qwen3-vl:2b")
         self.assertIn("Invoice No: INV-001", result)
@@ -40,6 +40,19 @@ class Qwen3VLOCRTests(unittest.TestCase):
         image = captured["body"]["messages"][0]["images"][0]
         self.assertTrue(base64.b64decode(image).startswith(b"\xff\xd8"))
         self.assertEqual(180, captured["timeout"])
+        self.assertFalse(captured["body"]["think"])
+
+    def test_rejects_truncated_or_empty_transcription(self):
+        for payload in (
+            {"done": True, "done_reason": "length", "message": {"content": "partial"}},
+            {"done": False, "message": {"content": "partial"}},
+            {"done": True, "done_reason": "stop", "message": {"content": ""}},
+        ):
+            with self.subTest(payload=payload):
+                with patch("qwen3_vl_ocr.urlopen", return_value=FakeResponse(payload)):
+                    with self.assertRaises(LocalVisionUnavailable):
+                        transcribe_pdf_page(one_page_pdf(), "invoice")
+
 
     def test_rejects_invalid_pdf(self):
         with self.assertRaises(ValueError):
@@ -48,6 +61,10 @@ class Qwen3VLOCRTests(unittest.TestCase):
     def test_rejects_invalid_model_name(self):
         with self.assertRaises(ValueError):
             transcribe_pdf_page(one_page_pdf(), "invoice", "https://evil.test")
+
+    def test_rejects_cloud_model_tag(self):
+        with self.assertRaises(ValueError):
+            transcribe_pdf_page(one_page_pdf(), "invoice", "qwen3-vl:235b-cloud")
 
     def test_missing_ollama_model_is_reported(self):
         from urllib.error import HTTPError

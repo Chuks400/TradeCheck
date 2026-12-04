@@ -39,6 +39,16 @@ class MultiLineItemTests(unittest.TestCase):
         self.assertEqual(3, len(pack["items"]))
         self.assertEqual("TS100", inv["items"][0]["sku"])
         self.assertEqual("Navy", inv["items"][1]["color"])
+        self.assertEqual("340", pack["items"][0]["gross_kg"])
+
+    def test_gross_and_net_weight_headers_and_row_rule(self):
+        pack = PACKING.replace("Gross Weight (kg)\n", "Gross Weight (kg) | Net Weight (kg)\n")
+        pack = pack.replace("| 20 | 340", "| 20 | 340 | 350").replace("| 16 | 280", "| 16 | 280 | 260").replace("| 6 | 150", "| 6 | 150 | 140")
+        parsed = extract_line_items(pack, "packing")
+        self.assertEqual("350", parsed["items"][0]["net_kg"])
+        result = compare_line_items(extract_line_items(INVOICE, "invoice"), parsed, compare_values, description_similarity)
+        self.assertTrue(any(i["code"] == "LINE_ITEM_WEIGHT_RULE" for i in result["issues"]))
+
 
     def test_matches_same_style_by_size_and_colour_not_row_position(self):
         reordered = PACKING.replace(
