@@ -6,6 +6,7 @@
   <meta name="description" content="TradeCheck Lab - Local, transparent trade document validation prototype." />
   <title>TradeCheck Lab | Pre-Issuance Document Review</title>
   <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/gemini-toggle.css" />
 </head>
 <body>
   <div class="shell">
@@ -52,7 +53,7 @@
             </select></div>
           </div>
           <div id="tab-upload" class="tabpanel hidden">
-            <p class="panel-note">Selectable-text PDFs are processed locally. For image-only scanned PDFs, explicitly enable Gemini vision OCR below; those PDFs are sent to Google's API and require a configured API key. OCR results always require human verification.</p>
+            <p class="panel-note">Selectable-text PDFs are processed locally. Gemini is OFF by default. Turn it ON below only when you want scanned/image-heavy pages sent to Google's API. It automatically switches OFF after each run.</p>
             <div class="upload-grid"><label class="file-upload"><span class="file-symbol">▧</span><strong>Commercial invoice</strong><small id="invoiceName">Choose PDF (max 8 MB)</small><input id="invoiceFile" type="file" accept="application/pdf,.pdf" /></label><label class="file-upload"><span class="file-symbol">▤</span><strong>Packing list</strong><small id="packingName">Choose PDF (max 8 MB)</small><input id="packingFile" type="file" accept="application/pdf,.pdf" /></label></div>
             <p class="panel-note">Optional draft documents (text-based PDFs; you can leave them empty):</p>
             <div class="upload-grid three">
@@ -74,7 +75,14 @@
             </div>
           </div>
           <div class="llm-config">
-            <label class="llm-check" for="useGeminiOcr"><input id="useGeminiOcr" type="checkbox" /> <span><strong>Use Gemini vision OCR for scanned PDFs</strong><small>Optional cloud processing · requires GEMINI_API_KEY on this computer</small></span></label>
+            <div class="gemini-control">
+              <button id="geminiToggle" class="ai-toggle off" type="button" aria-pressed="false" aria-describedby="geminiHelp">
+                <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+                <span class="toggle-copy"><strong>Gemini API: <span id="geminiToggleState">OFF</span></strong><small>Click to enable Gemini for the next uploaded-PDF test only</small></span>
+              </button>
+              <p id="geminiHelp" class="gemini-help">OFF by default. When ON, only scanned/image-heavy PDF pages are sent to Google. Text-based pages remain local. The switch automatically returns to OFF after each test.</p>
+              <p id="geminiKeyStatus" class="gemini-key-status" role="status">Checking local Gemini key…</p>
+            </div>
             <label class="llm-check" for="useLlm"><input id="useLlm" type="checkbox" /> <span><strong>Use local LLM for field extraction</strong><small>Optional · Ollama must be installed and running</small></span></label>
             <div class="llm-model"><label for="llmModel">OLLAMA MODEL</label><input id="llmModel" type="text" value="qwen2.5:3b" maxlength="70" spellcheck="false" /></div>
             <p>Local Qwen processing stays on this computer. Gemini OCR sends only scanned PDFs to Google's API when explicitly enabled; configure GEMINI_API_KEY first. AI-transcribed documents always require human verification.</p>

@@ -1,28 +1,43 @@
 """Optional Gemini vision transcription for scanned trade-document PDFs.
 
-Explicit cloud opt-in only. Requires GEMINI_API_KEY. AI transcription always
-triggers human review and never constitutes document approval.
+Explicit cloud opt-in only. Requires a Gemini API key, supplied through the
+GEMINI_API_KEY environment variable or the local Windows DPAPI key store.
 """
 from __future__ import annotations
 import base64
 import json
 import os
+import time
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
-MODEL = os.getenv("GEMINI_OCR_MODEL", "gemini-2.5-flash")
+MODEL = os.getenv("GEMINI_OCR_MODEL", "gemini-3.8-flash")
 MAX_PDF_BYTES = 8 * 1024 * 1024
 MAX_OUTPUT_CHARS = 150_000
+MAX_ATTEMPTS = 3
 
 
 class GeminiUnavailable(RuntimeError):
     pass
 
 
+def _get_api_key() -> str:
+    key = os.getenv("GEMINI_API_KEY", "").strip()
+    if key:
+        return key
+    try:
+        from gemini_key_store import load_api_key
+        return load_api_key()
+    except ImportError:
+        return ""
+    except RuntimeError as exc:
+        raise GeminiUnavailable(str(exc)) from exc
+
+
 def transcribe_pdf(pdf_bytes: bytes, document_kind: str) -> str:
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    api_key = _get_api_key()
     if not api_key:
-        raise GeminiUnavailable("Gemini OCR is enabled but GEMINI_API_KEY is not configured.")
+        raise GeminiUnavailable("Gemini OCR is enabled but no local API key is configured.")
     if not isinstance(pdf_bytes, bytes) or not pdf_bytes.startswith(b"%PDF-"):
         raise ValueError("Gemini OCR requires a valid PDF file.")
     if len(pdf_bytes) > MAX_PDF_BYTES:
@@ -51,15 +66,37 @@ def transcribe_pdf(pdf_bytes: bytes, document_kind: str) -> str:
     req = Request(endpoint, data=json.dumps(payload).encode("utf-8"),
                   headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
                   method="POST")
-    try:
-        with urlopen(req, timeout=120) as response:
-            data = json.loads(response.read(2_000_000).decode("utf-8"))
-    except HTTPError as exc:
-        raise GeminiUnavailable(f"Gemini API returned HTTP {exc.code}; no OCR text was used.") from exc
-    except (URLError, TimeoutError, OSError) as exc:
-        raise GeminiUnavailable("Gemini API is unreachable; no OCR text was used.") from exc
-    except (ValueError, UnicodeError) as exc:
-        raise GeminiUnavailable("Gemini returned an invalid response; no OCR text was used.") from exc
+    last_error = None
+    for attempt in range(MAX_ATTEMPTS):
+        try:
+            with urlopen(req, timeout=180) as response:
+                data = json.loads(response.read(2_000_000).decode("utf-8"))
+            break
+        except HTTPError as exc:
+            if exc.code in {429, 500, 502, 503, 504} and attempt < MAX_ATTEMPTS - 1:
+                retry_after = exc.headers.get("Retry-After", "")
+                try:
+                    delay = min(20, max(1, int(retry_after)))
+                except (TypeError, ValueError):
+                    delay = 2 ** attempt
+                time.sleep(delay)
+                last_error = exc
+                continue
+            if exc.code in {401, 403}:
+                raise GeminiUnavailable(f"Gemini API authentication/permission failed (HTTP {exc.code}). Check the API key and project access.") from exc
+            if exc.code == 429:
+                raise GeminiUnavailable("Gemini API rate limit or free-tier quota reached (HTTP 429). Check AI Studio usage and retry later.") from exc
+            raise GeminiUnavailable(f"Gemini API returned HTTP {exc.code}; no OCR text was used.") from exc
+        except (URLError, TimeoutError, OSError) as exc:
+            last_error = exc
+            if attempt < MAX_ATTEMPTS - 1:
+                time.sleep(2 ** attempt)
+                continue
+            raise GeminiUnavailable("Gemini API is unreachable or timed out after retries; no OCR text was used.") from exc
+        except (ValueError, UnicodeError) as exc:
+            raise GeminiUnavailable("Gemini returned an invalid response; no OCR text was used.") from exc
+    else:
+        raise GeminiUnavailable("Gemini API request failed after retries; no OCR text was used.") from last_error
 
     chunks = [part.get("text", "") for candidate in data.get("candidates", [])
               for part in candidate.get("content", {}).get("parts", [])

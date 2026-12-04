@@ -2,11 +2,56 @@
   'use strict';
   let activeTab = 'sample';
   let lastReport = null;
+  let geminiEnabled = false;
+  let geminiKeyConfigured = false;
   const $ = (id) => document.getElementById(id);
+
+  function setGeminiEnabled(enabled) {
+    geminiEnabled = Boolean(enabled);
+    const button = $('geminiToggle');
+    button.classList.toggle('on', geminiEnabled);
+    button.classList.toggle('off', !geminiEnabled);
+    button.setAttribute('aria-pressed', String(geminiEnabled));
+    $('geminiToggleState').textContent = geminiEnabled ? 'ON' : 'OFF';
+  }
+
+  async function loadGeminiStatus() {
+    try {
+      const response = await fetch('/api/gemini/status', {cache:'no-store'});
+      const status = await response.json();
+      geminiKeyConfigured = response.ok && status.configured === true;
+      $('geminiKeyStatus').textContent = geminiKeyConfigured
+        ? 'API key configured locally · ' + String(status.model || 'Gemini') + ' · no key is displayed'
+        : 'API key not configured · run configure_gemini.py on this laptop first';
+      $('geminiKeyStatus').className = 'gemini-key-status ' + (geminiKeyConfigured ? 'ready' : 'missing');
+    } catch (_) {
+      geminiKeyConfigured = false;
+      $('geminiKeyStatus').textContent = 'Could not check local Gemini key status.';
+      $('geminiKeyStatus').className = 'gemini-key-status missing';
+    }
+  }
+
+  $('geminiToggle').addEventListener('click', () => {
+    if (activeTab !== 'upload') {
+      $('errorBox').textContent = 'Gemini OCR is only available in the Upload your PDFs tab.';
+      $('errorBox').classList.remove('hidden');
+      return;
+    }
+    if (!geminiEnabled && !geminiKeyConfigured) {
+      $('errorBox').textContent = 'Gemini is not configured yet. Run configure_gemini.py on this laptop, then refresh TradeCheck.';
+      $('errorBox').classList.remove('hidden');
+      return;
+    }
+    $('errorBox').classList.add('hidden');
+    setGeminiEnabled(!geminiEnabled);
+  });
+
+  loadGeminiStatus();
   const escapeHtml = (s) => String(s === null || s === undefined ? '—' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const tabs = [...document.querySelectorAll('[data-tab]')];
   tabs.forEach(tab => tab.addEventListener('click', () => {
     activeTab = tab.dataset.tab;
+    if (activeTab !== 'upload') setGeminiEnabled(false);
     tabs.forEach(t => { const selected = t === tab; t.classList.toggle('active',selected); t.setAttribute('aria-selected', String(selected)); });
     ['sample','upload','text'].forEach(n => $('tab-'+n).classList.toggle('hidden', n !== activeTab));
     $('errorBox').classList.add('hidden');
@@ -61,8 +106,8 @@
         }
       }
       data.use_llm = $('useLlm').checked;
-      data.use_gemini_ocr = $('useGeminiOcr').checked;
-      if (data.use_gemini_ocr && activeTab !== 'upload') throw new Error('Gemini OCR is available only for uploaded PDFs.');
+      data.use_gemini_ocr = geminiEnabled && activeTab === 'upload';
+      if (data.use_gemini_ocr && !geminiKeyConfigured) throw new Error('Gemini API key is not configured on this computer.');
       data.llm_model = $('llmModel').value.trim() || 'qwen2.5:3b';
       const response = await fetch('/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
       const result = await response.json();
@@ -77,6 +122,8 @@
       $('runButton').disabled = false;
       $('runLabel').textContent = 'Run document checks';
       $('runIcon').textContent = '↗';
+      // Gemini is a one-run opt-in: never leave cloud OCR armed for the next test.
+      setGeminiEnabled(false);
     }
   });
 

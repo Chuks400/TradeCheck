@@ -10,6 +10,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 import json
 import mimetypes
+import os
 import threading
 import webbrowser
 
@@ -31,7 +32,21 @@ class Handler(BaseHTTPRequestHandler):
             return self.json_response(200, [{k: v for k, v in c.items() if k not in ('changes_invoice','changes_packing')} for c in CASES])
         if pathname == '/api/health':
             return self.json_response(200, {'ok': True, 'name': 'TradeCheck Lab', 'version': '0.3.0'})
-        assets = {'/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/app.js': 'app.js'}
+        if pathname == '/api/gemini/status':
+            configured = bool(os.getenv('GEMINI_API_KEY', '').strip())
+            key_error = False
+            if not configured:
+                try:
+                    from gemini_key_store import load_api_key
+                    configured = bool(load_api_key())
+                except Exception:
+                    key_error = True
+            return self.json_response(200, {
+                'configured': configured,
+                'model': os.getenv('GEMINI_OCR_MODEL', 'gemini-3.8-flash'),
+                'key_store_error': key_error,
+            })
+        assets = {'/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/app.js': 'app.js', '/gemini-toggle.css': 'gemini-toggle.css'}
         if pathname not in assets:
             return self.send_error(404, 'Not found')
         path = WEB / assets[pathname]
@@ -59,6 +74,8 @@ class Handler(BaseHTTPRequestHandler):
             use_llm = data.get('use_llm') is True
             use_gemini_ocr = data.get('use_gemini_ocr') is True
             model = data.get('llm_model') or DEFAULT_MODEL
+            if use_gemini_ocr and mode != 'upload':
+                raise ValueError('Gemini OCR can only run for uploaded PDF documents.')
             if mode == 'sample':
                 case = data.get('sample')
                 if case not in [c['id'] for c in CASES]:
@@ -120,8 +137,6 @@ class Handler(BaseHTTPRequestHandler):
 
             else:
                 raise ValueError('Choose sample, upload, or text review.')
-            if mode != 'upload' and use_gemini_ocr:
-                raise ValueError('Gemini OCR is available only for uploaded PDF documents.')
             self.json_response(200, result)
         except (ValueError, TypeError, KeyError, json.JSONDecodeError) as e:
             self.json_response(400, {'error': str(e)})
