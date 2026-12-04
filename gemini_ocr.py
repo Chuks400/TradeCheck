@@ -14,7 +14,8 @@ from urllib.error import HTTPError, URLError
 MODEL = os.getenv("GEMINI_OCR_MODEL", "gemini-3.8-flash")
 MAX_PDF_BYTES = 8 * 1024 * 1024
 MAX_OUTPUT_CHARS = 150_000
-MAX_ATTEMPTS = 3
+# One request per document: avoid automatic retries consuming limited API quota.
+MAX_ATTEMPTS = 1
 
 
 class GeminiUnavailable(RuntimeError):
@@ -60,7 +61,7 @@ def transcribe_pdf(pdf_bytes: bytes, document_kind: str) -> str:
                              "data": base64.b64encode(pdf_bytes).decode("ascii")}},
             {"text": prompt},
         ]}],
-        "generationConfig": {"temperature": 0, "maxOutputTokens": 12000},
+        "generationConfig": {"maxOutputTokens": 12000},
     }
     endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
     req = Request(endpoint, data=json.dumps(payload).encode("utf-8"),
@@ -92,11 +93,11 @@ def transcribe_pdf(pdf_bytes: bytes, document_kind: str) -> str:
             if attempt < MAX_ATTEMPTS - 1:
                 time.sleep(2 ** attempt)
                 continue
-            raise GeminiUnavailable("Gemini API is unreachable or timed out after retries; no OCR text was used.") from exc
+            raise GeminiUnavailable("Gemini API is unreachable or timed out; no OCR text was used. Automatic retries are disabled to conserve quota.") from exc
         except (ValueError, UnicodeError) as exc:
             raise GeminiUnavailable("Gemini returned an invalid response; no OCR text was used.") from exc
     else:
-        raise GeminiUnavailable("Gemini API request failed after retries; no OCR text was used.") from last_error
+        raise GeminiUnavailable("Gemini API request failed; no OCR text was used. Automatic retries are disabled to conserve quota.") from last_error
 
     chunks = [part.get("text", "") for candidate in data.get("candidates", [])
               for part in candidate.get("content", {}).get("parts", [])
