@@ -6,6 +6,13 @@ TradeCheck checks one **commercial invoice** against one **packing list** before
 
 > **Important:** All included sample documents are **fictional** and NOT Shenzhou International's actual shipping documents. The system is a first prototype, not a deployed product or customs-compliance decision tool.
 
+## Current scanned-document workflow (development branch)
+
+- **Local Qwen3-VL:** Install and run `qwen3-vl:2b-instruct` in Ollama. On the upload screen, select local image OCR; scanned PDF pages are rendered locally and processed on your computer. The separate text-only `qwen2.5:3b` model is not an image OCR model.
+- **Gemini:** Independent, OFF-by-default upload-only switch. It is reset OFF after every run. A Gemini request is a **cloud transmission** of the selected PDF page; do not enable it for private data without authorisation. The key can be configured with `py configure_gemini.py` and is stored for the current Windows user using DPAPI; never paste it into source control.
+- **Safety:** At most two distinct scanned pages per review across both OCR providers; a provider stops after its first failure. Deterministic invoice/packing checks decide status. Missing document fields, uncertain table alignment, an OCR failure, or unresolved cross-OCR disagreement stay red/amber.
+- **Review targeting:** Qwen results are compared with Windows' built-in independent OCR. The JSON page coverage records which specific labels/cells lack corroboration so a reviewer can start there. Matching cells are **not automatic verification**; missing rows or other omissions still require original-document review.
+
 ## How to run (Windows)
 
 1. Install [Python 3.10+](https://www.python.org/downloads/) if needed (check **Add Python to PATH** when installing).
@@ -13,10 +20,10 @@ TradeCheck checks one **commercial invoice** against one **packing list** before
 3. Double-click **`start_windows.bat`**. It installs the dependencies and starts the application.
 4. If it does not open automatically, visit **http://127.0.0.1:8765** in your browser.
 5. Select **Try demo documents → Quantity mismatch → Run document checks**.
-6. Click **Upload your PDFs** if you have your own text-based PDFs.
+6. Click **Upload your PDFs** for selectable-text or scanned PDFs; scanned pages require an enabled vision OCR provider.
 7. Press `Ctrl+C` in the command window to close the server.
 
-The app runs on `127.0.0.1` (your own computer) and does not upload document contents to any external server.
+The app serves on `127.0.0.1` (your own computer). Local Qwen/Ollama does not upload content to external model providers; **explicitly enabling Gemini sends selected page data to Google's cloud API**.
 
 ## How to run (Mac / Linux)
 
@@ -28,7 +35,7 @@ python3 app.py --open
 
 ## What it checks
 
-- **Extraction:** Read selectable text from every uploaded PDF page (PyMuPDF); pages with missing text or substantial raster imagery are routed to review. Optional, explicit Gemini OCR can transcribe uncertain pages.
+- **Extraction:** Read selectable text from PDFs using PyMuPDF; optionally transcribe image-heavy or scanned pages with local Qwen3-VL/Ollama or separately opted-in cloud Gemini.
 - **Normalisation:** Standardise invoice IDs, decimal numbers and a small set of country names.
 - **Document comparison:** Match invoice number, PO reference, quantity, cartons, gross/net weight, origin, HS number, consignee, currency, delivery terms and product description.
 - **Basic rules:** Check invoice total = quantity × unit price and gross weight >= net weight.
@@ -93,7 +100,7 @@ This test runs the model against four **fictional** documents and checks for two
 
 ### Privacy and limitations
 
-The Python backend sends document text to **127.0.0.1:11434** (the local Ollama process) only when you enable the LLM. It does not use a paid API key or upload document text to a remote LLM provider. Only text-based PDFs are supported; the LLM cannot OCR scanned images. Model-suggested field values must appear in the source text, but this does not guarantee they were extracted from the correct section or that the resulting documents are compliant. An employee must always verify the original documents.
+The Python backend sends document text to **127.0.0.1:11434** (the local Ollama process) only when you enable the LLM. It does not use a paid API key or upload document text to a remote LLM provider. The text-only LLM cannot OCR images, but the separate Qwen3-VL local vision workflow supports scanned/image-dominant PDF pages. Model-suggested field values must appear in the source text, but this does not guarantee they were extracted from the correct section or that the resulting documents are compliant. An employee must always verify the original documents.
 
 
 ## Optional draft-document checks (v0.2)
@@ -119,7 +126,7 @@ Review **the same 7 document pairs** manually and record who spotted which known
 ## Scope and known limitations
 
 - **Multi-line table scope:** structured product tables with recognised headers and readable rows are supported; arbitrary supplier layouts, wrapped rows and ambiguous tables require manual review.
-- **Scanned PDF scope:** optional Gemini OCR is available for image-only PDFs when explicitly enabled and configured. Mixed text/scanned pages are not yet OCR'd page by page.
+- **Scanned PDF scope:** local Qwen3-VL or separately enabled Gemini can process up to two scanned pages in a review, including mixed text/scanned PDFs. Unreadable, uncertain, or uncorroborated pages require review.
 - **Template-aware parser:** the sample PDF format is supported; arbitrary real-world layouts need expanded extraction and evaluation.
 - **Optional drafts:** Basic field comparisons only; no authenticated documents or binding legal rulings.
 - **Declaration scope:** The draft declaration is compared on shared fields, declaration date vs export date, and the first six HS digits. Statutory units, packaging codes, customs release and duty calculation are outside the tested MVP.
@@ -140,17 +147,12 @@ Current hardening in the development branch:
 - The report exposes extracted product rows and line-level reconciliation in both JSON and the browser UI.
 - Two fictional multi-line textile demo cases are available: a clean reordered four-product shipment and a case with an intentionally wrong quantity and line amount.
 - The JSON result includes an `extraction_quality` object showing required-field completeness and unreadable markers.
-- Optional Gemini PDF vision transcription is available only for uploaded PDFs and only when the user explicitly enables it. It requires `GEMINI_API_KEY` in the local process environment. The Gemini free tier may use submitted content to improve Google's products; do not send confidential shipment documents on the free tier.
+- Optional Gemini PDF vision transcription is available only for uploaded PDFs and only when explicitly enabled. Use `py configure_gemini.py` for Windows DPAPI key storage; a process environment key is an optional alternative. Check applicable API data policies and never submit confidential shipment documents without authorisation.
 - Any document transcribed by Gemini receives a mandatory human-review finding. This is an OCR assist, not an approval decision.
 
-To enable Gemini OCR in PowerShell for the current session:
-```powershell
-$env:GEMINI_API_KEY = "YOUR_API_KEY"
-$env:GEMINI_OCR_MODEL = "gemini-2.5-flash"
-py app.py --port 8766 --open
-```
+To configure the optional Gemini key privately: run `py configure_gemini.py` in PowerShell. It verifies key/model availability without consuming generation quota and leaves the Gemini OCR switch OFF.
 
-Use fictional or public test documents for the competition demonstration. Do not commit API keys. Multi-line-item extraction and independent scanned/multi-line textile test coverage are still under development; do not claim those capabilities are complete until regression tests demonstrate them.
+Use fictional or public test documents for the competition demonstration. Do not commit API keys. Multi-line textile regression and synthetic scanned tests are implemented. They remain limited to recognised layouts and are not evidence of real-company accuracy.
 
 ## Code guide
 
@@ -183,3 +185,15 @@ The upload workflow includes an opt-in local Qwen3-VL vision OCR path through Ol
 Default vision model: `qwen3-vl:2b-instruct` (approximately 1.9 GB). Install with `ollama pull qwen3-vl:2b-instruct`. The generic 2B tag may refer to a thinking variant that exhausts the output budget before transcription. Truncated or empty replies are rejected. The Ollama model library states Qwen3-VL requires Ollama 0.12.7 or newer and supports image input. If model download is blocked by network/proxy DNS, resolve connectivity before claiming local vision is ready.
 
 The Gemini switch is a one-run upload-only opt-in. Clicking it outside the upload tab takes the user to the upload workflow; it returns to OFF after each run.
+
+
+### Measured synthetic Qwen3-VL scanned holdout (2026-12-05)
+
+- Run `py -m evaluation.scanned_holdout --write-fixtures` to recreate five **fictional** independent holdout invoice/packing-list pairs, including image-only scanned pages, missing fields, quantity mismatch and mixed native/scanned pages.
+- The unassisted native-text baseline (`py -m evaluation.scanned_holdout`) scored **325/325 exact** field/row values, **5/5 correct triage**, **0 false greens**. See `results/scanned_holdout_baseline.json`.
+- The actual Windows **CPU-only** Qwen3-VL 2B Instruct image run (`py -m evaluation.scanned_holdout --live`) scored **318/325 exact** values (**97.8%**), **4/5 correct triage**, **0 false greens** in five completed cases; backend per-case extraction was **51?106 seconds**. Its clean scanned case was conservatively **AMBER**, not green, because Windows OCR disagreed. The original evidence is `results/scanned_holdout_live.json`; **do not replace these measured live scores** with replay scores.
+- After a separate deterministic parser fix for collapsed blank price cells, replaying the **same saved Qwen transcripts without any model calls** (`py -m evaluation.replay_scanned_holdout`) recovered **324/325 exact** values (**99.7%**), still **4/5 correct triage**, **0 false greens**. The remaining ambiguous line amount was intentionally not guessed; `results/scanned_holdout_postprocessed.json` documents this as *offline rule-only postprocessing*, not a new live inference experiment.
+- The extra `py -m evaluation.replay_independent_evidence` checks the already-saved clean scanned case against built-in Windows OCR with **zero LLM/cloud requests**. It found textual support for **60 of 65 examined candidate label/cell values** and isolated five unconfirmed candidates (invoice/PO identifiers plus a carton cell). The case **remains AMBER** because exact field matches cannot detect omitted rows or certify accuracy. See `results/scanned_h01_independent_evidence.json`.
+- Run `py -m unittest discover -s tests` for the **101 passing automated tests** (at the time of this report).
+
+**Limits:** These are synthetic evaluations with a tiny sample, not industry-calibrated error rates or evidence of real Shenzhou International deployment. No end-to-end human review time has been measured, and all ambiguous real documents must be manually confirmed.

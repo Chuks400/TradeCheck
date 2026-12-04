@@ -1,8 +1,21 @@
 """Independent OCR agreement must not hide missing or moved values."""
 import unittest
-from independent_ocr import transcripts_agree
+from independent_ocr import transcripts_agree, inspect_field_evidence
 
 class IndependentOCRTests(unittest.TestCase):
+    def test_field_evidence_is_specific_without_overriding_page_gate(self):
+        ai = ("Invoice No: TX-H01-A7\n"
+              "Currency: USD\n"
+              "Style No | Description | Size | Colour | Quantity (pcs) | Unit Price | Amount\n"
+              "KN-A7 | Rib cotton vest | M | Blue | 80 | 5.50 | 440.00")
+        ocr = ("Invoice No: TX-HOI -A7\n"
+               "Currency: USD\n"
+               "KN-A7 1 Rib cotton vest I M I Blue | 80 | 5.50 | 440.00")
+        evidence = inspect_field_evidence(ai, ocr)
+        self.assertIn("Invoice No", evidence["unconfirmed_fields"])
+        self.assertGreater(evidence["supported_values"], 5)
+        self.assertFalse(transcripts_agree(ai, ocr))
+
     def test_whitespace_only_is_ignored(self):
         self.assertTrue(transcripts_agree("SKU | Qty | Price\nAB7 | 5 | 4.50", "SKU|Qty|Price\nAB7  |  5  | 4.50"))
 

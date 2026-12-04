@@ -184,7 +184,13 @@
       llmMessage += ' | VISION OCR (' + providers.join(' + ') + ') — ' + (ocr.pages_processed || []).length + ' page(s) transcribed; missing or unreadable fields are routed for review.';
     }
     else if (ocr.status === 'fallback' || ocr.status === 'partial_failure') llmMessage += ' | ' + (ocr.local_vision_enabled ? 'LOCAL VISION' : 'GEMINI OCR') + ' ' + (ocr.status === 'partial_failure' ? 'PARTIAL' : 'FALLBACK') + ' — ' + String(ocr.warning || 'Some pages remain unverified; inspect the originals.');
-    if (localPages.length) llmMessage += ' | Independent Windows OCR: ' + corroboratedPages + '/' + localPages.length + ' local scanned pages corroborated; disagreements remain in manual review.';
+    if (localPages.length) {
+      llmMessage += ' | Independent Windows OCR: ' + corroboratedPages + '/' + localPages.length + ' local scanned pages corroborated; disagreements remain in manual review.';
+      const fieldEvidence = localPages.map(page => page.independent_field_evidence).filter(Boolean);
+      const supported = fieldEvidence.reduce((n, item) => n + (item.supported_values || 0), 0);
+      const examined = fieldEvidence.reduce((n, item) => n + (item.examined_values || 0), 0);
+      if (examined) llmMessage += ' | Candidate OCR cell matches: ' + supported + '/' + examined + '; see issue details for unconfirmed fields (not an approval).';
+    }
     $('llmStatus').textContent = llmMessage;
     $('llmStatus').className = 'llm-status '+(llm.status === 'applied' || ocr.status === 'applied' ? 'active' : llm.status === 'fallback' || ocr.status === 'fallback' || ocr.status === 'partial_failure' ? 'fallback' : '');
     const addedPerDoc = Object.entries(llm.added_fields || {}).filter(([,fields]) => fields && fields.length);

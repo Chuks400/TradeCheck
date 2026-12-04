@@ -98,6 +98,30 @@ X8 | Cotton Tee | 200
         self.assertFalse(result["table_detected"])
         self.assertEqual([], result["items"])
 
+    def test_collapsed_blank_unit_price_preserves_identity_and_requires_review(self):
+        text = """Style No | Description | Size | Colour | Quantity (pcs) | Unit Price | Amount
+KN-A7 | Rib cotton vest | M | Blue | 80 | 5.50 | 440.00
+WV-B4 | Linen blend shirt | L | Sand | 120 | 870.00
+FL-C9 | Fleece pullover | S | Black | 45 | 12.80 | 576.00
+Total Quantity: 245
+"""
+        parsed = extract_line_items(text, "invoice")
+        self.assertEqual(3, len(parsed["items"]))
+        row = parsed["items"][1]
+        self.assertEqual("WV-B4", row["sku"])
+        self.assertEqual("120", row["quantity"])
+        self.assertIsNone(row["unit_price"])
+        self.assertIsNone(row["line_total"])
+        self.assertTrue(any(i["code"] == "LINE_ITEM_PRICE_AMOUNT_ALIGNMENT_UNCERTAIN" for i in parsed["issues"]))
+
+    def test_short_row_does_not_guess_when_quantity_not_at_stable_position(self):
+        text = """Style No | Description | Quantity | Unit Price | Amount
+KN-A7 | Rib vest | 80 | 440.00
+"""
+        parsed = extract_line_items(text, "invoice")
+        self.assertEqual(0, parsed["parsed_rows"])
+        self.assertTrue(any(i["code"] == "LINE_ITEM_ROW_UNPARSED" for i in parsed["issues"]))
+
     def test_missing_required_row_cell_requires_review(self):
         text = """Style No | Description | Quantity
 X1 | [UNREADABLE] | 100

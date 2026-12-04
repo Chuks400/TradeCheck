@@ -80,7 +80,11 @@ class PDFPageCoverageTests(unittest.TestCase):
             independent_transcriber=lambda _: "Invoice No: TX-1\nQuantity: 26",
         )
         self.assertEqual("mismatch", status["page_coverage"]["invoice"][1]["independent_corroboration"])
-        self.assertTrue(any(i["code"] == "LOCAL_VISION_UNCORROBORATED" for i in issues))
+        evidence = status["page_coverage"]["invoice"][1]["independent_field_evidence"]
+        self.assertEqual(2, evidence["examined_values"])
+        self.assertEqual(1, evidence["supported_values"])
+        self.assertEqual(["Quantity"], evidence["unconfirmed_fields"])
+        self.assertTrue(any(i["code"] == "LOCAL_VISION_UNCORROBORATED" and "Quantity" in i["detail"] for i in issues))
         result = {"status": "green", "issues": [], "summary": {
             "checks": 10, "flags": 0, "critical": 0, "review": 0, "processing_ms": 2.0}}
         self.assertEqual("amber", apply_coverage(result, status, issues)["status"])

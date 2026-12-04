@@ -1,8 +1,8 @@
-"""Page-level PDF coverage checks and opt-in Gemini transcription."""
+"""Page-level PDF coverage, local Qwen3-VL and separately opted-in Gemini."""
 from __future__ import annotations
 from time import perf_counter
 import pymupdf as fitz
-from independent_ocr import windows_ocr, transcripts_agree
+from independent_ocr import windows_ocr, transcripts_agree, inspect_field_evidence
 from qwen3_vl_ocr import DEFAULT_VISION_MODEL
 from engine import MAX_FILE_BYTES, MAX_TEXT
 
@@ -53,6 +53,7 @@ def extract_bundle(pdfs, use_gemini=False, transcriber=None,
                 needs_review = not native.strip() or image_dominant
                 mode = "native"
                 corroboration = "not_applicable"
+                evidence = None
                 text = native
                 if needs_review:
                     mode = "unverified"
@@ -89,11 +90,15 @@ def extract_bundle(pdfs, use_gemini=False, transcriber=None,
                             try:
                                 independent = independent_transcriber(single_page_bytes())
                                 corroboration = "matched" if transcripts_agree(text, independent) else "mismatch"
+                                evidence = inspect_field_evidence(text, independent)
                             except Exception:
                                 corroboration = "unavailable"
                             if corroboration != "matched":
-                                flag(kind, "LOCAL_VISION_UNCORROBORATED",
-                                     f"Page {i+1}: independent OCR {corroboration}; confirm values against the original before finalising.")
+                                targets = (", ".join(evidence["unconfirmed_fields"][:8]) if evidence else "")
+                                detail = (f"Page {i+1}: independent OCR {corroboration}. "
+                                          + (f"Prioritise these unconfirmed labels/cells: {targets}. " if targets else "")
+                                          + "Inspect source for omitted rows and verify any remaining uncertainty.")
+                                flag(kind, "LOCAL_VISION_UNCORROBORATED", detail)
                         except (LocalVisionUnavailable, ValueError, OSError):
                             local_failed = True
                     elif use_local_vision and not page_allowed:
@@ -136,7 +141,8 @@ def extract_bundle(pdfs, use_gemini=False, transcriber=None,
                 records.append({"page": i+1, "method": mode,
                                 "native_characters": len(native.strip()),
                                 "image_dominant": image_dominant,
-                                "independent_corroboration": corroboration})
+                                "independent_corroboration": corroboration,
+                                "independent_field_evidence": evidence})
             text = "\n".join(parts)
             if len(text) > MAX_TEXT:
                 flag(kind, "PDF_TEXT_TRUNCATED", "Extracted text exceeded the processing limit.")

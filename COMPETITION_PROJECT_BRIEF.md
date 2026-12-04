@@ -21,18 +21,20 @@ The proposed users are exporters' trade-document preparation and compliance team
 
 ## Verifiable prototype evidence (2026-12-05)
 
-- **98 Python automated tests passed** on the user's Windows laptop, including local API upload contract, two-page limits, missing-field routing, line-item arithmetic, and the new OCR corroboration rules.
+- **101 Python automated tests passed** on the user's Windows laptop, including local API upload contract, two-page limits, missing-field routing, line-item arithmetic, and the new OCR corroboration rules.
 - A separate **five-case synthetic textile holdout** was generated as ten PDFs plus five ground-truth JSON files. The data and layouts were authored for this evaluation, not sampled from real Shenzhou records.
 - Native-text baseline: **325/325 expected values exact**, **5/5 cases correctly triaged**, **0 false-green cases**, with per-case script processing time roughly **0.048–0.076 seconds**. These numbers do not measure scanned-image extraction, human review, or live operational accuracy.
 - Image-only fixture pages have no embedded text layer; the tests confirm that OCR OFF requires review.
 - Independent Windows OCR could read images but confused some separators and identifiers. Conservative disagreement flags remain enabled.
-- **Live Qwen3-VL image extraction: pending an instruction-tuned model download and benchmark. Do not report a live OCR accuracy percentage until the live results exist.**
-- GitHub development branch: `feat/finals-reliability-ocr-multiline`, commit `c322754` for safeguards and benchmark.
+- **Live local Qwen3-VL 2B Instruct image extraction completed on Windows CPU (Gemini OFF):** five cases, **318/325** exact field/row values (**97.8%**), **4/5** exact triage decisions, **0 false-green cases**, per-case backend elapsed time **51?106 seconds**. Clean H01 was intentionally AMBER rather than incorrectly cleared because independent Windows OCR disagreed. See `results/scanned_holdout_live.json`.
+- **Separate parser-only replay of the recorded live transcripts (no extra model calls):** **324/325** exact values (**99.7%**), **4/5** exact triage, **0 false greens**. Only an ambiguous missing-price line amount remained unknown. This is *postprocessing of the same model output*, not a fresh image extraction run; see `results/scanned_holdout_postprocessed.json`.
+- **Targeted review evidence:** independent Windows OCR textual support for **60/65** examined values in H01, with five unconfirmed identifiers/packing cells highlighted and H01 still AMBER. This is guidance on where to start review, **not automatic corroboration**; see `results/scanned_h01_independent_evidence.json`.
+- GitHub development branch: `feat/finals-reliability-ocr-multiline`. The archived live report is distinct from the replay and native baseline.
 
 ## Explain expert feedback directly
 
 **Expert 1 — independent scanned and multi-line test cases; missing fields flagged even if initially green.**
-The holdout includes a clean case, a product quantity discrepancy, a missing invoice number, a missing net-weight cell, and a mixed scanned/native PDF with a missing unit price. Baseline cases route to green/red/red/amber/amber. Tests also force a hypothetical initially-green result into amber when OCR corroboration fails. Live model testing is documented separately.
+The holdout includes a clean case, a product quantity discrepancy, a missing invoice number, a missing net-weight cell, and a mixed scanned/native PDF with a missing unit price. Native baseline cases route to green/red/red/amber/amber. The real local-vision run routes amber/red/red/amber/red with the clean case conservatively held for review; tests also force an initially-green result into amber when OCR corroboration fails. All four incomplete/discrepant cases remain non-green. Field-level evidence narrows priority checks without overriding document-level human-review gates.
 
 **Expert 2 — prototype with hypothetical data; unclear practical basis; article-like submission.**
 Describe the work as a **product prototype with a demonstration, user journey, risks, results and implementation roadmap**, not as a completed industrial deployment. Explain that Shenzhou International is the *case-study frame*, not a source of verified internal documents. No ROI, accuracy improvement, time saved, or actual firm adoption should be claimed without real-world measurements.

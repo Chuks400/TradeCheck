@@ -190,6 +190,33 @@ def extract_line_items(text: str, document_kind: str) -> dict:
                 })
                 break
             continue
+        # Some vision OCR engines collapse the pipe for a genuinely blank price.
+        # Recover ONLY the uniquely aligned SKU/description/variant/quantity prefix,
+        # never infer whether the dangling amount is unit price or line amount.
+        uncertain_tail = False
+        if len(cells) == len(header_cells) - 1 and delimiter == style == "pipe":
+            field_positions = {field: position for position, field in mapping.items()}
+            qty_index = field_positions.get("quantity")
+            price_index = field_positions.get("unit_price")
+            amount_index = field_positions.get("line_total")
+            if (qty_index is not None and qty_index == len(header_cells) - 3
+                    and price_index == len(header_cells) - 2
+                    and amount_index == len(header_cells) - 1
+                    and len(cells) >= 5 and cells[0] and cells[1]
+                    and re.fullmatch(r"\d+(?:[.,]\d+)?", cells[qty_index])
+                    and re.fullmatch(r"\d+(?:[.,]\d+)?", cells[-1])):
+                unplaced = cells[-1]
+                cells = cells[:qty_index + 1] + ["", ""]
+                uncertain_tail = True
+                result["unparsed_rows"] += 1
+                result["issues"].append({
+                    "severity": "amber", "code": "LINE_ITEM_PRICE_AMOUNT_ALIGNMENT_UNCERTAIN",
+                    "field": "line_items", "label": f"{document_kind.title()} line {line_index + 1}",
+                    "detail": f"One table cell was omitted by OCR. Stable identity/quantity cells were retained; the trailing number {unplaced[:45]!r} could be a price or an amount.",
+                    "action": "Confirm this item's unit price and amount in the original PDF. Do not fill either value by guessing.",
+                    "invoice_value": None, "packing_value": None, "confidence": None,
+                    "source_documents": [document_kind],
+                })
         if len(cells) != len(header_cells):
             # Ignore ordinary footer text, but flag a likely data row containing numbers.
             if re.search(r"\d", line) and len(cells) >= 2:
@@ -237,6 +264,8 @@ def extract_line_items(text: str, document_kind: str) -> dict:
             })
         for field in NUMERIC_FIELDS & set(mapping.values()):
             if not row.get(field):
+                if uncertain_tail and field in ("unit_price", "line_total"):
+                    continue
                 result["issues"].append({
                     "severity": "amber", "code": "LINE_ITEM_PRINTED_COLUMN_EMPTY",
                     "field": field, "label": f"{document_kind.title()} line {row['row_number']}: {LABELS[field]}",

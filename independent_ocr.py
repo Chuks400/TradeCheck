@@ -51,3 +51,71 @@ def windows_ocr(pdf_bytes: bytes) -> str:
     if not completed.stdout.strip() or len(completed.stdout) > 100_000:
         raise RuntimeError("Independent OCR returned no usable text.")
     return completed.stdout.strip()
+
+
+def inspect_field_evidence(vision: str, independent: str) -> dict:
+    """Identify which AI-read labels/table cells lack exact independent OCR evidence.
+
+    This narrows human review targets but NEVER overrides the conservative
+    full-page agreement gate. Windows OCR may skip a whole row or misread a
+    field, so a reported match is not an independent approval.
+    """
+    import re
+    def compact(value: str) -> str:
+        value = unicodedata.normalize("NFC", value).casefold().strip()
+        value = re.sub(r"\s*([-/.])\s*", r"\1", value)
+        return " ".join(value.split())
+    def contains_cell(line: str, value: str) -> bool:
+        value = compact(value)
+        if not value:
+            return False
+        hay = compact(line)
+        return re.search(r"(?<![a-z0-9])" + re.escape(value) + r"(?![a-z0-9])", hay) is not None
+    src = [line.strip() for line in independent.splitlines() if line.strip()]
+    lines = [line.strip() for line in vision.splitlines() if line.strip()]
+    unconfirmed = []
+    supported = 0
+    examined = 0
+    for line in lines:
+        if "|" in line or ":" not in line:
+            continue
+        key, value = line.split(":", 1)
+        if not value.strip() or len(key) > 60:
+            continue
+        examined += 1
+        candidates = [row.split(":", 1)[1] for row in src
+                      if ":" in row and compact(row.split(":", 1)[0]) == compact(key)]
+        if len(candidates) == 1 and compact(candidates[0]) == compact(value):
+            supported += 1
+        else:
+            unconfirmed.append(key.strip())
+    header = None
+    for line in lines:
+        if "|" not in line:
+            continue
+        cells = [c.strip() for c in line.split("|")]
+        if len(cells) >= 3 and any("description" in c.lower() for c in cells) and any("quantity" in c.lower() for c in cells):
+            header = cells
+            continue
+        if header is None or len(cells) != len(header) or line.lower().startswith("total"):
+            continue
+        sku = cells[0].strip()
+        if not sku or sku.lower() in ("style no", "sku", "item"):
+            continue
+        rows = [row for row in src if contains_cell(row, sku)]
+        if len(rows) > 1 and len(cells) >= 4:
+            # Repeated style codes require an unambiguous size/colour variant.
+            rows = [row for row in rows if contains_cell(row, cells[2]) and contains_cell(row, cells[3])]
+        for column, value in zip(header, cells):
+            if not value:
+                continue
+            examined += 1
+            if len(rows) == 1 and contains_cell(rows[0], value):
+                supported += 1
+            else:
+                unconfirmed.append(sku + ": " + column)
+    return {
+        "supported_values": supported, "examined_values": examined,
+        "unconfirmed_fields": list(dict.fromkeys(unconfirmed))[:25],
+        "unconfirmed_count": len(set(unconfirmed)),
+    }

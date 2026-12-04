@@ -190,7 +190,7 @@ def main():
         generate()
     address = ('127.0.0.1', args.port)
     server = ThreadingHTTPServer(address, Handler)
-    print(f'\nTradeCheck Lab running at http://127.0.0.1:{args.port}\nPress Ctrl+C to stop. No data is sent to the internet.\n')
+    print(f'\nTradeCheck Lab running at http://127.0.0.1:{args.port}\nPress Ctrl+C to stop. Local OCR stays on this computer; only explicit Gemini OCR uses the cloud.\n')
     if args.open:
         threading.Timer(0.6, lambda: webbrowser.open(f'http://127.0.0.1:{args.port}')).start()
     try:
