@@ -177,11 +177,14 @@
       llmMessage = 'LLM UNAVAILABLE — rule-only review completed. '+String(llm.warning || 'Check Ollama installation.');
     }
     const ocr = result.ocr || {};
+    const localPages = Object.values(ocr.page_coverage || {}).flat().filter(p => p.method === 'qwen3-vl');
+    const corroboratedPages = localPages.filter(p => p.independent_corroboration === 'matched').length;
     if (ocr.status === 'applied') {
       const providers = [...new Set((ocr.pages_processed || []).map(p => p.provider || 'gemini'))];
       llmMessage += ' | VISION OCR (' + providers.join(' + ') + ') — ' + (ocr.pages_processed || []).length + ' page(s) transcribed; missing or unreadable fields are routed for review.';
     }
     else if (ocr.status === 'fallback' || ocr.status === 'partial_failure') llmMessage += ' | ' + (ocr.local_vision_enabled ? 'LOCAL VISION' : 'GEMINI OCR') + ' ' + (ocr.status === 'partial_failure' ? 'PARTIAL' : 'FALLBACK') + ' — ' + String(ocr.warning || 'Some pages remain unverified; inspect the originals.');
+    if (localPages.length) llmMessage += ' | Independent Windows OCR: ' + corroboratedPages + '/' + localPages.length + ' local scanned pages corroborated; disagreements remain in manual review.';
     $('llmStatus').textContent = llmMessage;
     $('llmStatus').className = 'llm-status '+(llm.status === 'applied' || ocr.status === 'applied' ? 'active' : llm.status === 'fallback' || ocr.status === 'fallback' || ocr.status === 'partial_failure' ? 'fallback' : '');
     const addedPerDoc = Object.entries(llm.added_fields || {}).filter(([,fields]) => fields && fields.length);

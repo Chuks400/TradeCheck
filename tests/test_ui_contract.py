@@ -26,6 +26,11 @@ class UIChecks(unittest.TestCase):
         self.assertIn('id="visionModel"', html)
         self.assertIn('value="qwen3-vl:2b-instruct"', html)
 
+    def test_local_vision_corroboration_is_visible(self):
+        js = (ROOT / "web/app.js").read_text(encoding="utf-8")
+        self.assertIn("independent_corroboration === 'matched'", js)
+        self.assertIn("local scanned pages corroborated", js)
+
     def test_gemini_toggle_routes_sample_tab_users_to_upload(self):
         js = (ROOT / "web/app.js").read_text(encoding="utf-8")
         self.assertIn("const uploadTab = tabs.find(t => t.dataset.tab === 'upload')", js)
