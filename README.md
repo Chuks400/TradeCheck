@@ -175,3 +175,11 @@ This prototype is meant to support a focused **pre-issuance invoice vs packing-l
 ## Competition-final development work
 
 See [CODE_GUIDE_ADDENDUM_FINALS.md](CODE_GUIDE_ADDENDUM_FINALS.md) for the development-branch implementation of multi-line textile item checks, page-level scanned-PDF coverage, OCR safeguards and current limitations. These changes are under review in a pull request and are not yet part of the main branch.
+
+### Local Qwen3-VL vision OCR (development branch)
+
+The upload workflow includes an opt-in local Qwen3-VL vision OCR path through Ollama. It renders scanned PDF pages to JPEG locally and sends image bytes only to the local Ollama chat endpoint. Gemini remains a separate cloud opt-in. Both vision paths share a maximum of two processed pages per review. A local vision failure is not silently accepted; the affected page remains unreadable and is routed for review. Successfully transcribed local pages are fed into the existing deterministic comparison engine. This does not guarantee extraction accuracy: verify against independent scanned textile documents before making performance claims.
+
+Default vision model: `qwen3-vl:2b` (approximately 1.9 GB). Install with `ollama pull qwen3-vl:2b`. The Ollama model library states Qwen3-VL requires Ollama 0.12.7 or newer and supports image input. If model download is blocked by network/proxy DNS, resolve connectivity before claiming local vision is ready.
+
+The Gemini switch is a one-run upload-only opt-in. Clicking it outside the upload tab takes the user to the upload workflow; it returns to OFF after each run.

@@ -78,13 +78,16 @@
             <div class="gemini-control">
               <button id="geminiToggle" class="ai-toggle off" type="button" aria-pressed="false" aria-describedby="geminiHelp">
                 <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
-                <span class="toggle-copy"><strong>Gemini API: <span id="geminiToggleState">OFF</span></strong><small>Click to enable Gemini for the next uploaded-PDF test only</small></span>
+                <span class="toggle-copy"><strong>Gemini API: <span id="geminiToggleState">OFF</span></strong><small>Click to enable Gemini for the next PDF upload test only</small></span>
               </button>
               <p id="geminiHelp" class="gemini-help">OFF by default. When ON, only scanned/image-heavy PDF pages are sent to Google. Text-based pages remain local. The switch automatically returns to OFF after each test.</p>
               <p id="geminiKeyStatus" class="gemini-key-status" role="status">Checking local Gemini key…</p>
             </div>
+            <label class="llm-check" for="useLocalVision"><input id="useLocalVision" type="checkbox" /> <span><strong>Use local Qwen3-VL vision OCR</strong><small>Scanned/image-heavy PDF pages · processed on this computer · maximum 2 pages per review</small></span></label>
+            <div class="llm-model"><label for="visionModel">VISION MODEL</label><input id="visionModel" type="text" value="qwen3-vl:2b" maxlength="70" spellcheck="false" /></div>
+            <p id="ollamaVisionStatus" class="gemini-key-status" role="status">Checking local Ollama and Qwen3-VL availability…</p>
             <label class="llm-check" for="useLlm"><input id="useLlm" type="checkbox" /> <span><strong>Use local LLM for field extraction</strong><small>Optional · Ollama must be installed and running</small></span></label>
-            <div class="llm-model"><label for="llmModel">OLLAMA MODEL</label><input id="llmModel" type="text" value="qwen2.5:3b" maxlength="70" spellcheck="false" /></div>
+            <div class="llm-model"><label for="llmModel">TEXT MODEL</label><input id="llmModel" type="text" value="qwen2.5:3b" maxlength="70" spellcheck="false" /></div>
             <p>Local Qwen processing stays on this computer. Gemini OCR sends only scanned PDFs to Google's API when explicitly enabled; configure GEMINI_API_KEY first. AI-transcribed documents always require human verification.</p>
           </div>
           <div class="actionline"><button id="runButton" class="primary" type="button"><span id="runIcon">↗</span> <span id="runLabel">Run document checks</span></button><span class="action-detail">Advisory checks only · No customs or legal rulings</span></div>

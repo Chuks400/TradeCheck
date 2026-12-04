@@ -32,6 +32,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.json_response(200, [{k: v for k, v in c.items() if k not in ('changes_invoice','changes_packing')} for c in CASES])
         if pathname == '/api/health':
             return self.json_response(200, {'ok': True, 'name': 'TradeCheck Lab', 'version': '0.3.0'})
+        if pathname == '/api/ollama/status':
+            try:
+                from urllib.request import urlopen
+                with urlopen('http://127.0.0.1:11434/api/tags', timeout=3) as response:
+                    tags = json.loads(response.read(500_000).decode('utf-8'))
+                names = [item.get('name', '') for item in tags.get('models', []) if isinstance(item, dict)]
+                vision_model = 'qwen3-vl:2b'
+                installed = vision_model in names or any(n.startswith(vision_model + ':') for n in names)
+                return self.json_response(200, {'available': True, 'vision_model': vision_model,
+                                                'vision_model_installed': installed,
+                                                'models': names})
+            except Exception:
+                return self.json_response(200, {'available': False, 'vision_model': 'qwen3-vl:2b',
+                                                'vision_model_installed': False, 'models': []})
         if pathname == '/api/gemini/status':
             configured = bool(os.getenv('GEMINI_API_KEY', '').strip())
             key_error = False
@@ -73,9 +87,11 @@ class Handler(BaseHTTPRequestHandler):
             mode = data.get('mode')
             use_llm = data.get('use_llm') is True
             use_gemini_ocr = data.get('use_gemini_ocr') is True
+            use_local_vision = data.get('use_local_vision') is True
+            vision_model = data.get('vision_model') or 'qwen3-vl:2b'
             model = data.get('llm_model') or DEFAULT_MODEL
-            if use_gemini_ocr and mode != 'upload':
-                raise ValueError('Gemini OCR can only run for uploaded PDF documents.')
+            if (use_gemini_ocr or use_local_vision) and mode != 'upload':
+                raise ValueError('PDF vision OCR is only available for uploaded PDF documents.')
             if mode == 'sample':
                 case = data.get('sample')
                 if case not in [c['id'] for c in CASES]:
@@ -122,7 +138,10 @@ class Handler(BaseHTTPRequestHandler):
                           if data.get(f'{kind}_base64')}
                 pdfs = {'invoice': invoice_pdf, 'packing': packing_pdf, **extras}
                 from pdf_review import extract_bundle, apply_coverage
-                extracted, ocr_status, coverage_issues = extract_bundle(pdfs, use_gemini_ocr)
+                extracted, ocr_status, coverage_issues = extract_bundle(
+                    pdfs, use_gemini_ocr, use_local_vision=use_local_vision,
+                    local_vision_model=vision_model
+                )
                 result = review_with_local_llm(
                     extracted['invoice'], extracted['packing'],
                     {kind: extracted[kind] for kind in extras},

@@ -55,6 +55,57 @@ class PDFPageCoverageTests(unittest.TestCase):
         self.assertIn("[UNREADABLE]", texts["invoice"])
         self.assertTrue(any(i["code"] == "GEMINI_OCR_STOPPED" for i in issues))
 
+    def test_local_qwen3_vl_transcribes_scanned_page_without_cloud_flag(self):
+        calls = []
+        def local(_pdf, kind, model):
+            calls.append((kind, model))
+            return "Invoice No: TX-1\\nQuantity: 25\\nCartons: 2"
+        _texts, status, issues = extract_bundle(
+            {"invoice": two_page_pdf()}, False,
+            use_local_vision=True, local_transcriber=local
+        )
+        self.assertEqual([("invoice", "qwen3-vl:2b")], calls)
+        self.assertEqual("qwen3-vl", status["page_coverage"]["invoice"][1]["method"])
+        self.assertEqual("ollama", status["pages_processed"][0]["provider"])
+        self.assertFalse(any(i["code"] == "AI_OCR_TRANSCRIPTION_REVIEW" for i in issues))
+        self.assertFalse(any(i["code"] == "PDF_PAGE_UNVERIFIED" for i in issues))
+
+    def test_local_vision_failure_uses_gemini_only_when_cloud_opted_in(self):
+        from qwen3_vl_ocr import LocalVisionUnavailable
+        calls = []
+        def local(*_):
+            raise LocalVisionUnavailable("synthetic local failure")
+        def cloud(_pdf, kind):
+            calls.append(kind)
+            return "Invoice No: TX-1\\nQuantity: 25"
+        _texts, status, _issues = extract_bundle(
+            {"invoice": two_page_pdf()}, True, transcriber=cloud,
+            use_local_vision=True, local_transcriber=local
+        )
+        self.assertEqual(["invoice"], calls)
+        self.assertEqual("gemini", status["page_coverage"]["invoice"][1]["method"])
+        self.assertEqual("gemini", status["pages_processed"][0]["provider"])
+
+    def test_local_qwen3_vl_unreadable_cell_is_routed_for_review(self):
+        _texts, _status, issues = extract_bundle(
+            {"invoice": two_page_pdf()}, False,
+            use_local_vision=True,
+            local_transcriber=lambda *_: "Invoice No: TX-1\\nQuantity: [UNREADABLE]"
+        )
+        self.assertTrue(any(i["code"] == "AI_OCR_UNREADABLE" for i in issues))
+
+    def test_local_vision_failure_does_not_silently_pass_scanned_page(self):
+        from qwen3_vl_ocr import LocalVisionUnavailable
+        def fail(*_):
+            raise LocalVisionUnavailable("synthetic local failure")
+        texts, status, issues = extract_bundle(
+            {"invoice": two_page_pdf()}, False,
+            use_local_vision=True, local_transcriber=fail
+        )
+        self.assertIn("[UNREADABLE]", texts["invoice"])
+        self.assertTrue(any(i["code"] == "LOCAL_VISION_STOPPED" for i in issues))
+        self.assertEqual("fallback", status["status"])
+
     def test_gemini_page_requests_are_capped_at_two_per_review(self):
         calls = []
         def transcribe(_pdf, _kind):
@@ -67,7 +118,7 @@ class PDFPageCoverageTests(unittest.TestCase):
         self.assertEqual("partial_failure", status["status"])
         self.assertEqual(2, status["page_limit_per_review"])
         self.assertEqual("unverified", status["page_coverage"]["invoice"][2]["method"])
-        self.assertTrue(any(i["code"] == "GEMINI_PAGE_BUDGET_REACHED" for i in issues))
+        self.assertTrue(any(i["code"] == "VISION_PAGE_BUDGET_REACHED" for i in issues))
 
     def test_gemini_stops_after_first_api_failure(self):
         from gemini_ocr import GeminiUnavailable

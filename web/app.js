@@ -33,8 +33,15 @@
 
   $('geminiToggle').addEventListener('click', () => {
     if (activeTab !== 'upload') {
-      $('errorBox').textContent = 'Gemini OCR is only available in the Upload your PDFs tab.';
-      $('errorBox').classList.remove('hidden');
+      const uploadTab = tabs.find(t => t.dataset.tab === 'upload');
+      if (uploadTab) uploadTab.click();
+      if (!geminiKeyConfigured) {
+        $('errorBox').textContent = 'Gemini API key is not configured. Run configure_gemini.py first.';
+        $('errorBox').classList.remove('hidden');
+        return;
+      }
+      $('errorBox').classList.add('hidden');
+      setGeminiEnabled(true);
       return;
     }
     if (!geminiEnabled && !geminiKeyConfigured) {
@@ -46,7 +53,33 @@
     setGeminiEnabled(!geminiEnabled);
   });
 
+  async function loadOllamaVisionStatus() {
+    const node = $('ollamaVisionStatus');
+    try {
+      const response = await fetch('/api/ollama/status', {cache:'no-store'});
+      const status = await response.json();
+      if (status.available && status.vision_model_installed) {
+        node.textContent = 'Ollama online · ' + String(status.vision_model) + ' installed · local vision OCR ready';
+        node.className = 'gemini-key-status ready';
+        $('useLocalVision').disabled = false;
+      } else if (status.available) {
+        node.textContent = 'Ollama online, but Qwen3-VL is not installed. Run: ollama pull qwen3-vl:2b';
+        node.className = 'gemini-key-status missing';
+        $('useLocalVision').disabled = true;
+      } else {
+        node.textContent = 'Ollama is not responding on localhost:11434. Start Ollama, then refresh this page.';
+        node.className = 'gemini-key-status missing';
+        $('useLocalVision').disabled = true;
+      }
+    } catch (_) {
+      node.textContent = 'Could not check local Ollama availability.';
+      node.className = 'gemini-key-status missing';
+      $('useLocalVision').disabled = true;
+    }
+  }
+
   loadGeminiStatus();
+  loadOllamaVisionStatus();
   const escapeHtml = (s) => String(s === null || s === undefined ? '—' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const tabs = [...document.querySelectorAll('[data-tab]')];
   tabs.forEach(tab => tab.addEventListener('click', () => {
@@ -107,6 +140,8 @@
       }
       data.use_llm = $('useLlm').checked;
       data.use_gemini_ocr = geminiEnabled && activeTab === 'upload';
+      data.use_local_vision = $('useLocalVision').checked && activeTab === 'upload';
+      data.vision_model = $('visionModel').value.trim() || 'qwen3-vl:2b';
       if (data.use_gemini_ocr && !geminiKeyConfigured) throw new Error('Gemini API key is not configured on this computer.');
       data.llm_model = $('llmModel').value.trim() || 'qwen2.5:3b';
       const response = await fetch('/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
@@ -142,8 +177,11 @@
       llmMessage = 'LLM UNAVAILABLE — rule-only review completed. '+String(llm.warning || 'Check Ollama installation.');
     }
     const ocr = result.ocr || {};
-    if (ocr.status === 'applied') llmMessage += ' | GEMINI OCR — ' + (ocr.documents_processed || []).join(', ') + ' transcribed; manual verification required.';
-    else if (ocr.status === 'fallback' || ocr.status === 'partial_failure') llmMessage += ' | GEMINI OCR ' + (ocr.status === 'partial_failure' ? 'PARTIAL' : 'FALLBACK') + ' — ' + String(ocr.warning || 'Some pages remain unverified; inspect the originals.');
+    if (ocr.status === 'applied') {
+      const providers = [...new Set((ocr.pages_processed || []).map(p => p.provider || 'gemini'))];
+      llmMessage += ' | VISION OCR (' + providers.join(' + ') + ') — ' + (ocr.pages_processed || []).length + ' page(s) transcribed; missing or unreadable fields are routed for review.';
+    }
+    else if (ocr.status === 'fallback' || ocr.status === 'partial_failure') llmMessage += ' | ' + (ocr.local_vision_enabled ? 'LOCAL VISION' : 'GEMINI OCR') + ' ' + (ocr.status === 'partial_failure' ? 'PARTIAL' : 'FALLBACK') + ' — ' + String(ocr.warning || 'Some pages remain unverified; inspect the originals.');
     $('llmStatus').textContent = llmMessage;
     $('llmStatus').className = 'llm-status '+(llm.status === 'applied' || ocr.status === 'applied' ? 'active' : llm.status === 'fallback' || ocr.status === 'fallback' || ocr.status === 'partial_failure' ? 'fallback' : '');
     const addedPerDoc = Object.entries(llm.added_fields || {}).filter(([,fields]) => fields && fields.length);
