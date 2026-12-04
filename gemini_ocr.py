@@ -70,7 +70,7 @@ def transcribe_pdf(pdf_bytes: bytes, document_kind: str) -> str:
     last_error = None
     for attempt in range(MAX_ATTEMPTS):
         try:
-            with urlopen(req, timeout=180) as response:
+            with urlopen(req, timeout=30) as response:
                 data = json.loads(response.read(2_000_000).decode("utf-8"))
             break
         except HTTPError as exc:
