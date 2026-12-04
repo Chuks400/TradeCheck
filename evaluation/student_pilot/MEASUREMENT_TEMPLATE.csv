@@ -1,0 +1,1 @@
+participant_code,case_id,method,order_position,dataset_type,ground_truth_issue_ids,detected_issue_ids,false_green,manual_seconds,tradecheck_total_seconds,tradecheck_backend_ms,confidence_1_to_5,technical_failure,notes

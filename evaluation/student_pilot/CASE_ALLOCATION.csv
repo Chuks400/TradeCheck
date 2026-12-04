@@ -1,0 +1,5 @@
+participant_slot,case_1_manual,case_2_manual,case_1_tradecheck,case_2_tradecheck,first_method
+A,P01,P04,P02,P03,manual
+B,P02,P03,P01,P04,tradecheck
+C,P05,P08,P06,P07,manual
+D,P06,P07,P05,P08,tradecheck
