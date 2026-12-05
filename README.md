@@ -1,149 +1,298 @@
-# TradeCheck Lab — AI-Assisted Trade Document Review (MVP v0.3)
+# TradeCheck Lab — AI-Assisted Trade Document Review
 
-**Student competition prototype for Topic 2: AI-Enabled Optimization of International Supply Chain Business Processes.**
+TradeCheck Lab is an AI-assisted document review system designed to improve the efficiency and reliability of international trade and supply chain operations.
 
-TradeCheck checks one **commercial invoice** against one **packing list** before they are issued, and can optionally compare a **draft bill of lading**, **draft certificate of origin** and **draft customs declaration**. It flags differences in quantities, weights, countries of origin, invoice identifiers, and missing key fields. A lightweight NLP similarity model checks whether the two product descriptions appear similar enough or need human review. Results appear in a browser with red/amber/green triage, an issue list, and an exportable comparison report.
+The project addresses the challenges associated with manually reviewing trade documents, including inconsistent information, missing fields, calculation errors and differences between related shipping documents.
 
-> **Important:** All included sample documents are **fictional** and NOT Shenzhou International's actual shipping documents. The system is a first prototype, not a deployed product or customs-compliance decision tool.
+By combining artificial intelligence, natural language processing and rule-based validation, TradeCheck helps identify potential discrepancies before documents are finalized, allowing reviewers to focus on issues that require human attention.
 
-## How to run (Windows)
+## Project Background
 
-1. Install [Python 3.10+](https://www.python.org/downloads/) if needed (check **Add Python to PATH** when installing).
-2. Extract the zip file.
-3. Double-click **`start_windows.bat`**. It installs the dependencies and starts the application.
-4. If it does not open automatically, visit **http://127.0.0.1:8765** in your browser.
-5. Select **Try demo documents → Quantity mismatch → Run document checks**.
-6. Click **Upload your PDFs** if you have your own text-based PDFs.
-7. Press `Ctrl+C` in the command window to close the server.
+TradeCheck Lab was developed as part of the International Supply Chain Competition under **Topic 2: AI-Enabled Optimization of International Supply Chain Business Processes**.
 
-The app runs on `127.0.0.1` (your own computer) and does not upload document contents to any external server.
+The research explores how artificial intelligence can support document verification, reduce repetitive manual work and improve information consistency across international trade processes.
 
-## How to run (Mac / Linux)
+Shenzhou International serves as the company's case study context. The sample documents included in this project are fictional and do not contain confidential company information.
+
+## Key Features
+
+- Automated PDF document extraction.
+- Cross-document information comparison.
+- Detection of missing and inconsistent information.
+- Invoice calculation and weight validation.
+- AI-assisted field extraction.
+- Natural language processing for product description comparison.
+- Risk-based document review.
+- Interactive browser-based interface.
+- Exportable CSV and JSON review reports.
+- Local large language model integration.
+- Manual and automated review performance evaluation.
+
+## Supported Documents
+
+| Document | Review Support |
+|---|---|
+| Commercial Invoice | Primary |
+| Packing List | Primary |
+| Bill of Lading | Optional draft review |
+| Certificate of Origin | Optional draft review |
+| Customs Declaration | Optional draft review |
+
+The system compares related information across these documents to identify discrepancies before document issuance.
+
+## Document Verification
+
+TradeCheck reviews important trade document fields, including:
+
+- Invoice number
+- Purchase order reference
+- Product description
+- Product quantity
+- Number of cartons
+- Gross and net weight
+- Country of origin
+- Harmonized System (HS) code
+- Consignee information
+- Currency
+- Delivery terms
+- Unit price and invoice total
+
+The system also performs arithmetic validation and checks for missing required information.
+
+## System Architecture
+
+TradeCheck combines three complementary approaches to document review.
+
+### 1. Rule-Based Validation
+
+The rule engine performs deterministic comparisons of numerical values, document references, dates and other structured information.
+
+It also validates invoice calculations and identifies inconsistencies across related documents.
+
+### 2. Natural Language Processing
+
+Character n-gram TF-IDF is used to evaluate similarities between product descriptions.
+
+This allows the system to identify descriptions that may refer to the same product despite differences in wording or formatting.
+
+### 3. Large Language Model Integration
+
+TradeCheck supports optional local large language model integration through Ollama.
+
+The language model assists with extracting relevant information from unfamiliar document layouts. Extracted values are checked against the source document before being used by the validation engine.
+
+The AI model supports document interpretation, while the rule-based engine remains responsible for discrepancy detection.
+
+## Risk Classification
+
+TradeCheck presents review results using three risk levels:
+
+| Status | Interpretation |
+|---|---|
+| 🟢 GREEN | No discrepancy detected by the implemented checks |
+| 🟡 AMBER | Information requires further human review |
+| 🔴 RED | A discrepancy, invalid value or significant issue has been identified |
+
+This approach helps reviewers prioritize documents that require immediate attention.
+
+## Technologies Used
+
+- Python
+- PyMuPDF
+- Scikit-learn
+- TF-IDF
+- Natural Language Processing
+- Ollama
+- Qwen2.5
+- HTML
+- CSS
+- JavaScript
+- JSON
+- CSV
+
+## Installation and Usage
+
+### Requirements
+
+- Python 3.10 or later
+- Modern web browser
+- Ollama (optional)
+
+### Windows
+
+Run:
 
 ```bash
-cd tradecheck_mvp
+start_windows.bat
+```
+
+The application installs its dependencies and starts the local server.
+
+Open your browser and visit:
+
+http://127.0.0.1:8765
+
+### macOS and Linux
+
+Install the required dependencies:
+
+```bash
 python3 -m pip install -r requirements.txt
+```
+
+Start the application:
+
+```bash
 python3 app.py --open
 ```
 
-## What it checks
+## Local AI Model Configuration
 
-- **Extraction:** Read selectable text from uploaded PDFs (PyMuPDF).
-- **Normalisation:** Standardise invoice IDs, decimal numbers and a small set of country names.
-- **Document comparison:** Match invoice number, PO reference, quantity, cartons, gross/net weight, origin, HS number, consignee, currency, delivery terms and product description.
-- **Basic rules:** Check invoice total = quantity × unit price and gross weight >= net weight.
-- **Completeness:** Flag missing required fields.
-- **Triage:** Red = clear mismatch or invalid field; amber = needs human interpretation or could not be read; green = none of the implemented checks detected an issue.
-- **Optional draft documents:** Detect shared-field inconsistencies in bills of lading, certificates of origin and customs declarations; these are advisory comparisons, not legal checks.
-- **Exports:** Download JSON review record or a CSV of comparison results, including optional draft comparisons.
+TradeCheck supports local AI-assisted document extraction through Ollama.
 
-### Is it AI?
+Install [Ollama](https://ollama.com/download) and download the supported model:
 
-TradeCheck has three complementary layers:
-
-- **Deterministic checks** compare numbers, dates, references and documents. These remain the decision layer.
-- **Basic NLP** uses character n-gram TF-IDF for similar product descriptions.
-- **Optional local LLM** via Ollama extracts candidate fields from less familiar text layouts. It does **not** decide whether trade documents are legally valid. Suggested values are only used if they can be found in the source text, and every result needs human confirmation.
-
-Without Ollama the original rule-based/NLP prototype still works. With Ollama installed, the system uses a real local language model, not an API simulation. **LLM tests in CI use mocks**; the separate live smoke test invokes the actual downloaded model on your own machine.
-
-No customs rulings, legal approvals, document issuance or cloud LLM services are included. OCR of scanned PDFs is still outside the scope.
-
-## Sample test cases
-
-The `samples/` folder contains **14 simulated PDFs** (7 invoice/packing-list pairs):
-
-| Scenario | Expected outcome |
-|---|---|
-| clean | GREEN |
-| quantity_error | RED: quantity mismatch |
-| invoice_error | RED: invoice ID mismatch |
-| origin_error | RED: origin discrepancy |
-| multiple_errors | RED: multiple mismatches and weight problem |
-| description_review | AMBER: product description may need human review |
-| bad_invoice_total | RED: wrong invoice calculation |
-
-To regenerate them: `python make_samples.py`.
-
-
-
-## Set up a real local LLM (optional — Windows)
-
-1. Install **Ollama** from [ollama.com/download](https://ollama.com/download). Open the Ollama application.
-2. Open PowerShell and download the model once:
-
-   ```powershell
-   ollama pull qwen2.5:3b
-   ollama list
-   ```
-
-   Qwen2.5 3B is approximately **1.9 GB** to download. It runs locally; slower PCs may take longer to process each document.
-3. Start TradeCheck normally using `start_windows.bat` or `python app.py --open`.
-4. Check **Use local LLM for field extraction** in the document-review screen. Keep model name `qwen2.5:3b`.
-5. Try **Correct documents** with **Incorrect carton count on bill of lading** under the optional extended test, then click **Run document checks**.
-6. Read the LLM status above the results. **LOCAL LLM ACTIVE** confirms that the local model ran. **LLM UNAVAILABLE** means it did not run and deterministic checks were used instead.
-
-For an automated four-document **real LLM** smoke test, run from the project folder:
-
-```powershell
-python llm_live_smoke.py
+```bash
+ollama pull qwen2.5:3b
 ```
 
-This test runs the model against four **fictional** documents and checks for two seeded discrepancies. It is **not** evidence of accuracy on independent company documents. Do not report its measurements as real-world human time savings.
+Verify the installation:
 
-### Privacy and limitations
+```bash
+ollama list
+```
 
-The Python backend sends document text to **127.0.0.1:11434** (the local Ollama process) only when you enable the LLM. It does not use a paid API key or upload document text to a remote LLM provider. Only text-based PDFs are supported; the LLM cannot OCR scanned images. Model-suggested field values must appear in the source text, but this does not guarantee they were extracted from the correct section or that the resulting documents are compliant. An employee must always verify the original documents.
+Start TradeCheck and enable **Use local LLM for field extraction** in the document review interface.
 
+The application can also operate without the language model using its rule-based validation and NLP components.
 
-## Optional draft-document checks (v0.2)
+## Sample Documents
 
-Under **Try demo documents**, choose an additional fictional scenario to test a correct draft bundle, a wrong carton count on the bill of lading, an incorrect origin in the draft certificate, or a customs declaration with a wrong HS code, different delivery terms, or a declaration date after the export date. The original seven invoice/packing list PDF examples remain unchanged. The optional demo drafts are **generated as fictional labelled text** inside `extended_review.py`.
+The project includes 14 fictional PDF documents representing seven invoice and packing list scenarios.
 
-Under **Upload your PDFs**, the bill of lading, certificate and customs declaration are optional. They must be text-based PDFs whose fields appear as `Label: value` lines; `samples/declaration_draft.pdf` is a fictional example with Chinese labels. The engine compares fields present in both documents; it does **not** decide certificate authenticity, tariff eligibility, final origin, or legal compliance. HS codes are compared on the first six digits only, and an unknown field or unusual layout (such as a real declaration printed as a colon-free table) is flagged for manual review rather than silently approved.
+| Test Scenario | Expected Result |
+|---|---|
+| Consistent documents | GREEN |
+| Quantity mismatch | RED |
+| Invoice number mismatch | RED |
+| Country of origin discrepancy | RED |
+| Multiple document discrepancies | RED |
+| Product description inconsistency | AMBER |
+| Incorrect invoice calculation | RED |
 
-## Measured competition experiment
+Additional scenarios support the review of draft bills of lading, certificates of origin and customs declarations.
 
-The [evaluation guide](evaluation/README.md) includes a blank CSV template and a small script for calculating manual vs TradeCheck review times, precision, recall and F1 from **actual observations**. Include upload and human follow-up time in the TradeCheck stopwatch measurement. Internal `processing_ms` is only code time, not a complete workflow measure. Do not report the synthetic examples as real-world accuracy or proof of Shenzhou's internal error rates.
+To regenerate the sample documents:
 
-## How to verify the system
+```bash
+python make_samples.py
+```
 
-From the project folder:
+## Research and Experimental Evaluation
+
+The project provides an evaluation framework for comparing traditional manual document review with AI-assisted document review.
+
+The evaluation considers:
+
+- Document review completion time.
+- Discrepancy detection accuracy.
+- Correctly identified discrepancies.
+- Missed discrepancies.
+- False alarms.
+- Precision.
+- Recall.
+- F1-score.
+- Human intervention requirements.
+
+Participants review the same document sets manually and using TradeCheck. Their results can then be compared to evaluate the effectiveness of AI-assisted document verification.
+
+The evaluation framework is available in the [evaluation directory](evaluation/README.md).
+
+Complete workflow measurements include document upload, automated processing and necessary human follow-up. Internal processing time alone does not represent total time saved.
+
+## Software Testing
+
+Run the automated test suite:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-Review **the same 7 document pairs** manually and record who spotted which known errors. Record time taken separately for a fair manual-versus-prototype evaluation. Do **not** invent time savings or error-detection performance. `processing_ms` measures code execution only and **is not** the time saved by human reviewers.
+To evaluate the locally installed language model:
 
-## Scope and known limitations
+```bash
+python llm_live_smoke.py
+```
 
-- **Single line item:** one product type per invoice/packing list.
-- **PDF text layer required:** image-only scanned PDFs require OCR, which is not included in this MVP.
-- **Template-aware parser:** the sample PDF format is supported; arbitrary real-world layouts need expanded extraction or OCR.
-- **Optional drafts:** Basic field comparisons only; no authenticated documents or binding legal rulings.
-- **Declaration scope:** The draft declaration is compared on shared fields, declaration date vs export date, and the first six HS digits. Statutory units, packaging codes, customs release and duty calculation are outside the tested MVP.
-- **No customs rules:** HS classification, origin eligibility, tariffs, expiring certificates and document issuance are outside the tested MVP.
-- **No live integrations:** the project does not connect to Shenzhou, its customers, banks, customs, or carriers.
-- **No proof of Shenzhou's internal deficiency:** the public company data supports why export operations matter, not that Shenzhou has a high document-error rate.
-- **Results are advisory:** a GREEN outcome means no **implemented** check detected a problem, not that documents are compliant.
+The automated tests use simulated documents with known discrepancies. Local language model integration tests use mocks, while the live smoke test invokes the installed model.
 
-## Code guide
+These tests assess system functionality and do not establish accuracy on independent commercial documents.
 
-For a step-by-step explanation of the architecture, source files, review pipeline, JSON output, optional local LLM, setup, tests and research limitations, see the [TradeCheck Code Guide](CODE_GUIDE.md).
+## Project Structure
 
-## Files
+| File or Directory | Description |
+|---|---|
+| `app.py` | Application server and review endpoints |
+| `engine.py` | Document extraction and validation engine |
+| `extended_review.py` | Additional trade document comparisons |
+| `llm_review.py` | Local AI-assisted field extraction |
+| `llm_live_smoke.py` | Live language model testing |
+| `make_samples.py` | Sample document generation |
+| `web/` | Browser-based user interface |
+| `samples/` | Simulated trade documents |
+| `evaluation/` | Research evaluation framework |
+| `tests/` | Automated software tests |
+| `research_context.md` | Case study and research background |
+| `CODE_GUIDE.md` | Technical documentation |
 
-- `app.py` – local HTTP server with JSON review endpoint.
-- `engine.py` – extraction, parsing, field comparison, NLP similarity and validation.
-- `make_samples.py` – reproducible fictional invoice/packing-list generator.
-- `web/` – responsive user interface.
-- `samples/` – 14 sample PDFs.
-- `extended_review.py` – optional draft-document checks and fictional demo draft data.
-- `llm_review.py` – optional local Ollama field extraction and rule-engine fallback.
-- `llm_live_smoke.py` – command-line test against a real locally installed model.
-- `evaluation/` – blank worksheet and scoring script for observed manual-versus-tool results.
-- `tests/` – automated checks.
-- `research_context.md` – verified figures from supplied Shenzhou reports.
+## Privacy and Security
 
-This prototype is meant to support a focused **pre-issuance invoice vs packing-list** competition experiment, not all trade-document processing at once.
+TradeCheck is designed to process documents locally.
+
+When local AI assistance is enabled, document information is processed through the Ollama service running on the user's computer.
+
+The included sample documents are fictional and intended for research, demonstration and software testing.
+
+Users remain responsible for protecting confidential commercial information and ensuring that uploaded documents are handled appropriately.
+
+## Potential Applications
+
+- International trade document verification.
+- Export and import operations.
+- Supply chain process optimization.
+- Logistics document review.
+- Manufacturing export documentation.
+- Freight forwarding operations.
+- AI-assisted business process automation.
+- Supply chain management research.
+
+## Current Limitations
+
+TradeCheck is currently a research prototype rather than a production customs-compliance system.
+
+The documented version primarily supports text-based PDFs and single-product invoice and packing list comparisons. Unfamiliar document layouts may require additional extraction methods or manual review.
+
+Draft customs declarations are reviewed using selected shared fields, date comparisons and the first six digits of HS codes.
+
+The system does not determine legal compliance, tariff eligibility, certificate authenticity or final customs approval.
+
+Its findings are advisory and require appropriate human verification. Experimental results obtained using fictional documents should not be interpreted as evidence of actual company error rates.
+
+## Future Development
+
+- Support for scanned documents through OCR.
+- Advanced multimodal AI integration.
+- Multi-product and complex table extraction.
+- Multilingual document processing.
+- Improved support for diverse international trade document formats.
+- Enhanced discrepancy detection.
+- Expanded experimental evaluation using independent trade documents.
+- Integration with enterprise supply chain management systems.
+
+## Technical Documentation
+
+For further information about the architecture, document processing workflow, validation engine, AI integration and testing procedures, see the [TradeCheck Code Guide](CODE_GUIDE.md).
+
+## Research Purpose
+
+TradeCheck Lab explores the practical application of artificial intelligence in international supply chain management, with the goal of improving document review efficiency, information consistency and decision support while maintaining appropriate human oversight.
