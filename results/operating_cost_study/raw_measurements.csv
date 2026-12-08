@@ -1,0 +1,12 @@
+timestamp_utc,case,configuration,repeat,wall_seconds,server_processing_ms,ocr_extraction_ms,status,issue_count,cpu_avg_percent_system_sampled,cpu_peak_percent_system_sampled,ram_system_peak_mb,ollama_active_model,gemini_enabled,error
+2026-12-08T07:35:41.691477+00:00,native_clean,native_no_vision_no_llm,1,0.155,17.2,,green,0,20.9,20.9,16798.0,,False,
+2026-12-08T07:35:42.047996+00:00,native_clean,native_no_vision_no_llm,2,0.03,1.6,,green,0,15.4,15.4,16796.0,,False,
+2026-12-08T07:35:42.403550+00:00,native_clean,native_no_vision_no_llm,3,0.02,0.9,,green,0,14.8,14.8,16794.7,,False,
+2026-12-08T07:35:42.758065+00:00,native_multiline,native_no_vision_no_llm,1,0.009,4.8,,green,0,16.3,16.3,16796.2,,False,
+2026-12-08T07:35:43.123414+00:00,native_multiline,native_no_vision_no_llm,2,0.007,2.3,,green,0,19.5,19.5,16788.6,,False,
+2026-12-08T07:35:43.477414+00:00,native_multiline,native_no_vision_no_llm,3,0.006,2.7,,green,0,12.9,12.9,16791.7,,False,
+2026-12-08T07:35:43.841992+00:00,native_mismatch,native_no_vision_no_llm,1,0.01,4.2,,red,4,13.2,13.2,16795.2,,False,
+2026-12-08T07:35:44.196725+00:00,native_mismatch,native_no_vision_no_llm,2,0.016,1.3,,red,4,21.0,21.0,16790.6,,False,
+2026-12-08T07:35:44.552002+00:00,native_mismatch,native_no_vision_no_llm,3,0.018,1.4,,red,4,11.6,11.6,16788.9,,False,
+2026-12-08T07:37:50.265092+00:00,scanned_clean,local_qwen3_vl_gemini_off,1,125.545,125458.6,125454.4,amber,2,77.41,100.0,19937.5,qwen3-vl:2b-instruct,False,
+2026-12-08T07:38:45.703113+00:00,mixed_missing_price,local_qwen3_vl_gemini_off,1,55.242,55234.7,55231.6,amber,2,80.21,100.0,20064.4,qwen3-vl:2b-instruct,False,

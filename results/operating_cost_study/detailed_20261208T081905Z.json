@@ -1,0 +1,215 @@
+{
+  "timestamp_utc": "2026-12-08T08:19:05.302591+00:00",
+  "classification": "synthetic fixtures only",
+  "commit": "71d2e1543caca7339a0b0d042abb8a41bebad529",
+  "platform": "Windows 11",
+  "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+  "logical_cpus": 16,
+  "ram_mib": 20264.7,
+  "power_plugged": true,
+  "battery_percent": 100,
+  "sample_interval_seconds": 0.5,
+  "monitor_revision": "ollama_descendants_v2",
+  "notes": "Direct backend function calls, not browser upload/interaction. RSS sums can double-count shared pages; short-lived descendants may be missed. CPU time not energy. No power meter. Other Ollama workloads must be idle.",
+  "gemini_model": "gemini-3.8-flash",
+  "local_model": "qwen3-vl:2b-instruct",
+  "rows": [
+    {
+      "timestamp_utc": "2026-12-08T08:19:05.739841+00:00",
+      "case": "H01_clean_both_scanned",
+      "configuration": "qwen",
+      "repeat": 1,
+      "wall_seconds": 48.82915,
+      "backend_ms": 48829.1,
+      "extraction_ms": 48823.5,
+      "engine_ms": 5.6,
+      "status": "amber",
+      "issues": 2,
+      "ocr_status": "applied",
+      "pages_total": 2,
+      "pages_native": 0,
+      "pages_vision": 2,
+      "local_stopped": false,
+      "gemini_stopped": false,
+      "issue_codes": [
+        "LOCAL_VISION_UNCORROBORATED",
+        "LOCAL_VISION_UNCORROBORATED"
+      ],
+      "field_score": {
+        "status_expected": "green",
+        "status_actual": "amber",
+        "triage_correct": false,
+        "false_green": false,
+        "exact_values": 65,
+        "expected_values": 65,
+        "value_errors": []
+      },
+      "python_cpu_seconds_sampled": 13.109,
+      "ollama_cpu_seconds_sampled": 310.078,
+      "python_peak_rss_mib_sampled": 342.97,
+      "ollama_peak_rss_mib_sampled": 3483.95,
+      "combined_peak_rss_mib_sampled": 3777.79,
+      "system_cpu_mean_percent_sampled": 91.67,
+      "system_cpu_peak_percent_sampled": 100.0,
+      "system_ram_peak_mib_sampled": 19282.32,
+      "periodic_cpu_samples": 69,
+      "provider_calls": [
+        {
+          "provider": "ollama",
+          "request_seconds": 25.211,
+          "total_duration": 25203436500,
+          "load_duration": 30041400,
+          "prompt_eval_count": 1536,
+          "prompt_eval_duration": 87954000,
+          "eval_count": 244,
+          "eval_duration": 24884118000,
+          "done_reason": "stop",
+          "response_received": true
+        },
+        {
+          "provider": "ollama",
+          "request_seconds": 20.919,
+          "total_duration": 20907667200,
+          "load_duration": 12262900,
+          "prompt_eval_count": 1536,
+          "prompt_eval_duration": 84846000,
+          "eval_count": 216,
+          "eval_duration": 20639992000,
+          "done_reason": "stop",
+          "response_received": true
+        }
+      ],
+      "independent_ocr_seconds": [
+        1.123,
+        1.246
+      ]
+    },
+    {
+      "timestamp_utc": "2026-12-08T08:19:54.991315+00:00",
+      "case": "H02_quantity_discrepancy",
+      "configuration": "qwen",
+      "repeat": 1,
+      "wall_seconds": 19.00942,
+      "backend_ms": 19009.3,
+      "extraction_ms": 19006.5,
+      "engine_ms": 2.8,
+      "status": "red",
+      "issues": 3,
+      "ocr_status": "applied",
+      "pages_total": 2,
+      "pages_native": 1,
+      "pages_vision": 1,
+      "local_stopped": false,
+      "gemini_stopped": false,
+      "issue_codes": [
+        "CROSS_DOCUMENT_MISMATCH",
+        "LINE_ITEM_FIELD_MISMATCH",
+        "LOCAL_VISION_UNCORROBORATED"
+      ],
+      "field_score": {
+        "status_expected": "red",
+        "status_actual": "red",
+        "triage_correct": true,
+        "false_green": false,
+        "exact_values": 65,
+        "expected_values": 65,
+        "value_errors": []
+      },
+      "python_cpu_seconds_sampled": 4.906,
+      "ollama_cpu_seconds_sampled": 133.125,
+      "python_peak_rss_mib_sampled": 277.05,
+      "ollama_peak_rss_mib_sampled": 3482.89,
+      "combined_peak_rss_mib_sampled": 3711.85,
+      "system_cpu_mean_percent_sampled": 86.52,
+      "system_cpu_peak_percent_sampled": 98.3,
+      "system_ram_peak_mib_sampled": 19201.78,
+      "periodic_cpu_samples": 27,
+      "provider_calls": [
+        {
+          "provider": "ollama",
+          "request_seconds": 17.816,
+          "total_duration": 17807019600,
+          "load_duration": 19023300,
+          "prompt_eval_count": 1536,
+          "prompt_eval_duration": 80865000,
+          "eval_count": 216,
+          "eval_duration": 17497266000,
+          "done_reason": "stop",
+          "response_received": true
+        }
+      ],
+      "independent_ocr_seconds": [
+        1.009
+      ]
+    },
+    {
+      "timestamp_utc": "2026-12-08T08:20:14.335519+00:00",
+      "case": "H05_mixed_pdf_missing_price",
+      "configuration": "qwen",
+      "repeat": 1,
+      "wall_seconds": 14.32221,
+      "backend_ms": 14322.1,
+      "extraction_ms": 14319.8,
+      "engine_ms": 2.3,
+      "status": "amber",
+      "issues": 2,
+      "ocr_status": "applied",
+      "pages_total": 3,
+      "pages_native": 2,
+      "pages_vision": 1,
+      "local_stopped": false,
+      "gemini_stopped": false,
+      "issue_codes": [
+        "LINE_ITEM_PRICE_AMOUNT_ALIGNMENT_UNCERTAIN",
+        "LOCAL_VISION_UNCORROBORATED"
+      ],
+      "field_score": {
+        "status_expected": "not_green",
+        "status_actual": "amber",
+        "triage_correct": true,
+        "false_green": false,
+        "exact_values": 64,
+        "expected_values": 65,
+        "value_errors": [
+          {
+            "document": "invoice",
+            "row": [
+              "WV-B4",
+              "L",
+              "Sand"
+            ],
+            "field": "line_total",
+            "expected": "870.00",
+            "actual": null
+          }
+        ]
+      },
+      "python_cpu_seconds_sampled": 4.016,
+      "ollama_cpu_seconds_sampled": 95.938,
+      "python_peak_rss_mib_sampled": 282.8,
+      "ollama_peak_rss_mib_sampled": 3489.41,
+      "combined_peak_rss_mib_sampled": 3723.88,
+      "system_cpu_mean_percent_sampled": 85.92,
+      "system_cpu_peak_percent_sampled": 99.5,
+      "system_ram_peak_mib_sampled": 19031.56,
+      "periodic_cpu_samples": 21,
+      "provider_calls": [
+        {
+          "provider": "ollama",
+          "request_seconds": 12.978,
+          "total_duration": 12975340500,
+          "load_duration": 18013500,
+          "prompt_eval_count": 1536,
+          "prompt_eval_duration": 79270000,
+          "eval_count": 156,
+          "eval_duration": 12709756000,
+          "done_reason": "stop",
+          "response_received": true
+        }
+      ],
+      "independent_ocr_seconds": [
+        1.171
+      ]
+    }
+  ]
+}

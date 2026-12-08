@@ -1,0 +1,327 @@
+{
+  "timestamp_utc": "2026-12-08T08:18:38.071905+00:00",
+  "classification": "synthetic fixtures only",
+  "commit": "71d2e1543caca7339a0b0d042abb8a41bebad529",
+  "platform": "Windows 11",
+  "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+  "logical_cpus": 16,
+  "ram_mib": 20264.7,
+  "power_plugged": true,
+  "battery_percent": 100,
+  "sample_interval_seconds": 0.5,
+  "notes": "Direct backend function calls, not browser upload/interaction. RSS sums can double-count shared pages; short-lived descendants may be missed. CPU time not energy. No power meter. Other Ollama workloads must be idle.",
+  "gemini_model": "gemini-3.8-flash",
+  "local_model": "qwen3-vl:2b-instruct",
+  "rows": [
+    {
+      "timestamp_utc": "2026-12-08T08:18:38.384179+00:00",
+      "case": "H05_mixed_pdf_missing_price",
+      "configuration": "gemini_one",
+      "repeat": 1,
+      "wall_seconds": 3.94044,
+      "backend_ms": 3940.4,
+      "extraction_ms": 3935.7,
+      "engine_ms": 4.7,
+      "status": "red",
+      "issues": 6,
+      "ocr_status": "fallback",
+      "pages_total": 3,
+      "pages_native": 2,
+      "pages_vision": 0,
+      "local_stopped": false,
+      "gemini_stopped": true,
+      "issue_codes": [
+        "UNREADABLE_SOURCE_CONTENT",
+        "MISSING_REQUIRED_FIELD",
+        "MISSING_REQUIRED_FIELD",
+        "MISSING_REQUIRED_FIELD",
+        "LINE_ITEM_TABLE_MISSING_FROM_DOCUMENT",
+        "GEMINI_OCR_STOPPED"
+      ],
+      "field_score": {
+        "status_expected": "not_green",
+        "status_actual": "red",
+        "triage_correct": true,
+        "false_green": false,
+        "exact_values": 41,
+        "expected_values": 65,
+        "value_errors": [
+          {
+            "document": "invoice",
+            "field": "quantity",
+            "expected": "245",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "field": "total_value_usd",
+            "expected": "1886.00",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "field": "cartons",
+            "expected": "13",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "KN-A7",
+              "M",
+              "Blue"
+            ],
+            "field": "sku",
+            "expected": "KN-A7",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "KN-A7",
+              "M",
+              "Blue"
+            ],
+            "field": "description",
+            "expected": "Rib cotton vest",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "KN-A7",
+              "M",
+              "Blue"
+            ],
+            "field": "size",
+            "expected": "M",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "KN-A7",
+              "M",
+              "Blue"
+            ],
+            "field": "color",
+            "expected": "Blue",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "KN-A7",
+              "M",
+              "Blue"
+            ],
+            "field": "quantity",
+            "expected": "80",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "KN-A7",
+              "M",
+              "Blue"
+            ],
+            "field": "unit_price",
+            "expected": "5.50",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "KN-A7",
+              "M",
+              "Blue"
+            ],
+            "field": "line_total",
+            "expected": "440.00",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "WV-B4",
+              "L",
+              "Sand"
+            ],
+            "field": "sku",
+            "expected": "WV-B4",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "WV-B4",
+              "L",
+              "Sand"
+            ],
+            "field": "description",
+            "expected": "Linen blend shirt",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "WV-B4",
+              "L",
+              "Sand"
+            ],
+            "field": "size",
+            "expected": "L",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "WV-B4",
+              "L",
+              "Sand"
+            ],
+            "field": "color",
+            "expected": "Sand",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "WV-B4",
+              "L",
+              "Sand"
+            ],
+            "field": "quantity",
+            "expected": "120",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "WV-B4",
+              "L",
+              "Sand"
+            ],
+            "field": "unit_price",
+            "expected": null,
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "WV-B4",
+              "L",
+              "Sand"
+            ],
+            "field": "line_total",
+            "expected": "870.00",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "FL-C9",
+              "S",
+              "Black"
+            ],
+            "field": "sku",
+            "expected": "FL-C9",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "FL-C9",
+              "S",
+              "Black"
+            ],
+            "field": "description",
+            "expected": "Fleece pullover",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "FL-C9",
+              "S",
+              "Black"
+            ],
+            "field": "size",
+            "expected": "S",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "FL-C9",
+              "S",
+              "Black"
+            ],
+            "field": "color",
+            "expected": "Black",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "FL-C9",
+              "S",
+              "Black"
+            ],
+            "field": "quantity",
+            "expected": "45",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "FL-C9",
+              "S",
+              "Black"
+            ],
+            "field": "unit_price",
+            "expected": "12.80",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "row": [
+              "FL-C9",
+              "S",
+              "Black"
+            ],
+            "field": "line_total",
+            "expected": "576.00",
+            "actual": null
+          },
+          {
+            "document": "invoice",
+            "field": "row_count",
+            "expected": 3,
+            "actual": 0
+          }
+        ]
+      },
+      "python_cpu_seconds_sampled": 0.297,
+      "ollama_cpu_seconds_sampled": 0.031,
+      "python_peak_rss_mib_sampled": 190.04,
+      "ollama_peak_rss_mib_sampled": 84.27,
+      "combined_peak_rss_mib_sampled": 272.71,
+      "system_cpu_mean_percent_sampled": 17.39,
+      "system_cpu_peak_percent_sampled": 20.8,
+      "system_ram_peak_mib_sampled": 19329.25,
+      "periodic_cpu_samples": 7,
+      "provider_calls": [
+        {
+          "provider": "gemini",
+          "request_seconds": 3.908,
+          "response_received": false,
+          "error_type": "HTTPError",
+          "http_status": 503
+        }
+      ],
+      "independent_ocr_seconds": []
+    }
+  ]
+}
