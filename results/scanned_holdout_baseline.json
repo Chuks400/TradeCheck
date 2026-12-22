@@ -1,0 +1,284 @@
+{
+  "classification": "synthetic holdout, not company records",
+  "mode": "native_baseline",
+  "model": null,
+  "gemini_enabled": false,
+  "cases": [
+    {
+      "case": "H01_clean_both_scanned",
+      "layout": "both",
+      "fault": null,
+      "elapsed_seconds": 0.076,
+      "status_expected": "green",
+      "status_actual": "green",
+      "triage_correct": true,
+      "false_green": false,
+      "exact_values": 65,
+      "expected_values": 65,
+      "value_errors": [],
+      "ocr": {
+        "local_vision_stopped_on_error": false,
+        "gemini_stopped_on_error": false,
+        "enabled": false,
+        "local_vision_enabled": false,
+        "gemini_enabled": false,
+        "status": "disabled",
+        "documents_processed": [],
+        "pages_processed": [],
+        "page_coverage": {
+          "invoice": [
+            {
+              "page": 1,
+              "method": "native",
+              "native_characters": 590,
+              "image_dominant": false,
+              "independent_corroboration": "not_applicable"
+            }
+          ],
+          "packing": [
+            {
+              "page": 1,
+              "method": "native",
+              "native_characters": 546,
+              "image_dominant": false,
+              "independent_corroboration": "not_applicable"
+            }
+          ]
+        },
+        "page_limit_per_review": 2,
+        "extraction_ms": 29.5
+      },
+      "issues": [],
+      "transcript": null
+    },
+    {
+      "case": "H02_quantity_discrepancy",
+      "layout": "packing",
+      "fault": "quantity",
+      "elapsed_seconds": 0.048,
+      "status_expected": "red",
+      "status_actual": "red",
+      "triage_correct": true,
+      "false_green": false,
+      "exact_values": 65,
+      "expected_values": 65,
+      "value_errors": [],
+      "ocr": {
+        "local_vision_stopped_on_error": false,
+        "gemini_stopped_on_error": false,
+        "enabled": false,
+        "local_vision_enabled": false,
+        "gemini_enabled": false,
+        "status": "disabled",
+        "documents_processed": [],
+        "pages_processed": [],
+        "page_coverage": {
+          "invoice": [
+            {
+              "page": 1,
+              "method": "native",
+              "native_characters": 590,
+              "image_dominant": false,
+              "independent_corroboration": "not_applicable"
+            }
+          ],
+          "packing": [
+            {
+              "page": 1,
+              "method": "native",
+              "native_characters": 546,
+              "image_dominant": false,
+              "independent_corroboration": "not_applicable"
+            }
+          ]
+        },
+        "page_limit_per_review": 2,
+        "extraction_ms": 13.9
+      },
+      "issues": [
+        {
+          "code": "CROSS_DOCUMENT_MISMATCH",
+          "severity": "red",
+          "field": "quantity"
+        },
+        {
+          "code": "LINE_ITEM_FIELD_MISMATCH",
+          "severity": "red",
+          "field": "quantity"
+        }
+      ],
+      "transcript": null
+    },
+    {
+      "case": "H03_missing_invoice_number",
+      "layout": "invoice",
+      "fault": "invoice_number",
+      "elapsed_seconds": 0.053,
+      "status_expected": "not_green",
+      "status_actual": "red",
+      "triage_correct": true,
+      "false_green": false,
+      "exact_values": 65,
+      "expected_values": 65,
+      "value_errors": [],
+      "ocr": {
+        "local_vision_stopped_on_error": false,
+        "gemini_stopped_on_error": false,
+        "enabled": false,
+        "local_vision_enabled": false,
+        "gemini_enabled": false,
+        "status": "disabled",
+        "documents_processed": [],
+        "pages_processed": [],
+        "page_coverage": {
+          "invoice": [
+            {
+              "page": 1,
+              "method": "native",
+              "native_characters": 568,
+              "image_dominant": false,
+              "independent_corroboration": "not_applicable"
+            }
+          ],
+          "packing": [
+            {
+              "page": 1,
+              "method": "native",
+              "native_characters": 546,
+              "image_dominant": false,
+              "independent_corroboration": "not_applicable"
+            }
+          ]
+        },
+        "page_limit_per_review": 2,
+        "extraction_ms": 16.9
+      },
+      "issues": [
+        {
+          "code": "MISSING_REQUIRED_FIELD",
+          "severity": "red",
+          "field": "invoice_number"
+        }
+      ],
+      "transcript": null
+    },
+    {
+      "case": "H04_missing_row_net_weight",
+      "layout": "packing",
+      "fault": "net_kg",
+      "elapsed_seconds": 0.055,
+      "status_expected": "not_green",
+      "status_actual": "amber",
+      "triage_correct": true,
+      "false_green": false,
+      "exact_values": 65,
+      "expected_values": 65,
+      "value_errors": [],
+      "ocr": {
+        "local_vision_stopped_on_error": false,
+        "gemini_stopped_on_error": false,
+        "enabled": false,
+        "local_vision_enabled": false,
+        "gemini_enabled": false,
+        "status": "disabled",
+        "documents_processed": [],
+        "pages_processed": [],
+        "page_coverage": {
+          "invoice": [
+            {
+              "page": 1,
+              "method": "native",
+              "native_characters": 590,
+              "image_dominant": false,
+              "independent_corroboration": "not_applicable"
+            }
+          ],
+          "packing": [
+            {
+              "page": 1,
+              "method": "native",
+              "native_characters": 543,
+              "image_dominant": false,
+              "independent_corroboration": "not_applicable"
+            }
+          ]
+        },
+        "page_limit_per_review": 2,
+        "extraction_ms": 18.3
+      },
+      "issues": [
+        {
+          "code": "LINE_ITEM_PRINTED_COLUMN_EMPTY",
+          "severity": "amber",
+          "field": "net_kg"
+        }
+      ],
+      "transcript": null
+    },
+    {
+      "case": "H05_mixed_pdf_missing_price",
+      "layout": "mixed_invoice",
+      "fault": "unit_price",
+      "elapsed_seconds": 0.065,
+      "status_expected": "not_green",
+      "status_actual": "amber",
+      "triage_correct": true,
+      "false_green": false,
+      "exact_values": 65,
+      "expected_values": 65,
+      "value_errors": [],
+      "ocr": {
+        "local_vision_stopped_on_error": false,
+        "gemini_stopped_on_error": false,
+        "enabled": false,
+        "local_vision_enabled": false,
+        "gemini_enabled": false,
+        "status": "disabled",
+        "documents_processed": [],
+        "pages_processed": [],
+        "page_coverage": {
+          "invoice": [
+            {
+              "page": 1,
+              "method": "native",
+              "native_characters": 268,
+              "image_dominant": false,
+              "independent_corroboration": "not_applicable"
+            },
+            {
+              "page": 2,
+              "method": "native",
+              "native_characters": 317,
+              "image_dominant": false,
+              "independent_corroboration": "not_applicable"
+            }
+          ],
+          "packing": [
+            {
+              "page": 1,
+              "method": "native",
+              "native_characters": 546,
+              "image_dominant": false,
+              "independent_corroboration": "not_applicable"
+            }
+          ]
+        },
+        "page_limit_per_review": 2,
+        "extraction_ms": 20.3
+      },
+      "issues": [
+        {
+          "code": "LINE_ITEM_PRINTED_COLUMN_EMPTY",
+          "severity": "amber",
+          "field": "unit_price"
+        }
+      ],
+      "transcript": null
+    }
+  ],
+  "completed_cases": 5,
+  "false_greens": 0,
+  "triage_correct": 5,
+  "exact_values": 325,
+  "expected_values": 325
+}

@@ -1,0 +1,91 @@
+{
+  "id": "H02_quantity_discrepancy",
+  "expected": "red",
+  "scan": "packing",
+  "fault": "quantity",
+  "invoice_fields": {
+    "invoice_number": "TX-H02-A7",
+    "exporter": "River Loom Ltd (FICTIONAL)",
+    "consignee": "Sample Coast Stores (FICTIONAL)",
+    "po_number": "PO-H02-K9",
+    "origin": "China",
+    "invoice_date": "2026-12-02",
+    "currency": "USD",
+    "terms": "FOB",
+    "quantity": "245",
+    "total_value_usd": "1886.00",
+    "cartons": "13"
+  },
+  "packing_fields": {
+    "invoice_number": "TX-H02-A7",
+    "exporter": "River Loom Ltd (FICTIONAL)",
+    "consignee": "Sample Coast Stores (FICTIONAL)",
+    "po_number": "PO-H02-K9",
+    "origin": "China",
+    "quantity": "235",
+    "cartons": "13",
+    "gross_kg": "118",
+    "net_kg": "105"
+  },
+  "invoice_rows": [
+    {
+      "sku": "KN-A7",
+      "description": "Rib cotton vest",
+      "size": "M",
+      "color": "Blue",
+      "quantity": "80",
+      "unit_price": "5.50",
+      "line_total": "440.00"
+    },
+    {
+      "sku": "WV-B4",
+      "description": "Linen blend shirt",
+      "size": "L",
+      "color": "Sand",
+      "quantity": "120",
+      "unit_price": "7.25",
+      "line_total": "870.00"
+    },
+    {
+      "sku": "FL-C9",
+      "description": "Fleece pullover",
+      "size": "S",
+      "color": "Black",
+      "quantity": "45",
+      "unit_price": "12.80",
+      "line_total": "576.00"
+    }
+  ],
+  "packing_rows": [
+    {
+      "sku": "FL-C9",
+      "description": "Fleece pullover",
+      "size": "S",
+      "color": "Black",
+      "quantity": "45",
+      "cartons": "3",
+      "gross_kg": "28",
+      "net_kg": "25"
+    },
+    {
+      "sku": "WV-B4",
+      "description": "Linen blend shirt",
+      "size": "L",
+      "color": "Sand",
+      "quantity": "110",
+      "cartons": "6",
+      "gross_kg": "54",
+      "net_kg": "48"
+    },
+    {
+      "sku": "KN-A7",
+      "description": "Rib cotton vest",
+      "size": "M",
+      "color": "Blue",
+      "quantity": "80",
+      "cartons": "4",
+      "gross_kg": "36",
+      "net_kg": "32"
+    }
+  ]
+}

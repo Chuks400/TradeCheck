@@ -23,3 +23,26 @@ The script calculates mean total seconds per document set plus **precision, reca
 - With small samples, results are preliminary. State sample count and source clearly.
 - Human timing can vary with experience. If possible, test multiple reviewers and randomize review order.
 - Traffic/customs accuracy and full Shenzhou company performance are not established by these measurements.
+
+
+### Separate scanned textile holdout (synthetic)
+
+Run from the project root:
+
+    py evaluation/scanned_holdout.py --write-fixtures
+    py evaluation/scanned_holdout.py
+    py evaluation/scanned_holdout.py --live
+
+The first command creates PDF pairs and field-level ground truth under
+results/scanned_holdout_fixtures. The second performs the native-text baseline.
+The third processes genuine image-only and mixed pages via Qwen3-VL running
+locally, with Gemini and optional text LLM disabled. One case has both PDFs
+scanned; others target quantity discrepancy, missing invoice number, missing
+product net weight and missing price. The evaluation records per-case values,
+triage, actual elapsed time, coverage metadata and any errors. It stops after
+the first local-provider error rather than retrying. Clean baseline is not
+proof of OCR accuracy; green requires corroboration and deterministic checks.
+These independently authored holdout fixtures remain fictional and use a
+limited layout. They are not external company or independently collected
+commercial shipping documents. Permissioned, anonymised real textile
+documents are still needed to establish operational applicability.

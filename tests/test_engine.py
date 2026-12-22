@@ -57,6 +57,38 @@ class ReviewEngineTests(unittest.TestCase):
         self.assertEqual('red',r['status'])
         self.assertTrue(any(i['code']=='NO_EXTRACTABLE_TEXT' for i in r['issues']))
 
+    def test_unreadable_transcription_marker_never_returns_green(self):
+        invoice = """Invoice No: INV-1
+Invoice Date: 2026-11-18
+Description of Goods: Shorts
+Quantity (pcs): 5000
+Cartons: 100
+Gross Weight (kg): 850
+Country of Origin: China
+[UNREADABLE]"""
+        packing = invoice.replace("[UNREADABLE]", "")
+        r = review_texts(invoice, packing)
+        self.assertEqual("amber", r["status"])
+        self.assertTrue(any(i["code"] == "UNREADABLE_SOURCE_CONTENT" for i in r["issues"]))
+        self.assertEqual(1, r["extraction_quality"]["invoice_unreadable_markers"])
+
+    def test_missing_required_field_is_never_green(self):
+        invoice = """Invoice No: INV-1
+Invoice Date: 2026-11-18
+Description of Goods: Shorts
+Quantity (pcs): 5000
+Country of Origin: China"""
+        packing = """Invoice No: INV-1
+Description of Goods: Shorts
+Quantity (pcs): 5000
+Cartons: 100
+Gross Weight (kg): 850
+Country of Origin: China"""
+        r = review_texts(invoice, packing)
+        self.assertNotEqual("green", r["status"])
+        self.assertFalse(r["extraction_quality"]["required_fields_complete"])
+
+
     def test_wrong_weight(self):
         r=review_texts('Invoice No: X\nInvoice Date: 2026-11-18\nDescription of Goods: Shorts\nQuantity (pcs): 5\nCartons: 1\nGross Weight (kg): 10\nNet Weight (kg): 11\nCountry of Origin: China',
                        'Invoice No: X\nDescription of Goods: Shorts\nQuantity (pcs): 5\nCartons: 1\nGross Weight (kg): 10\nNet Weight (kg): 11\nCountry of Origin: China')

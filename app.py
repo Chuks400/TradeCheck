@@ -10,13 +10,16 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 import json
 import mimetypes
+import os
 import threading
 import webbrowser
 
 from engine import MAX_FILE_BYTES, extract_pdf_text
 from extended_review import SYNTHETIC_EXTRAS
 from llm_review import DEFAULT_MODEL, review_with_local_llm
+from qwen3_vl_ocr import DEFAULT_VISION_MODEL, SUPPORTED_VISION_MODELS
 from make_samples import CASES
+from multi_line_samples import INVOICE as MULTILINE_INVOICE, PACKING as MULTILINE_PACKING, INVOICE_ERROR as MULTILINE_INVOICE_ERROR, PACKING_ERROR as MULTILINE_PACKING_ERROR
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / 'web'
@@ -30,7 +33,35 @@ class Handler(BaseHTTPRequestHandler):
             return self.json_response(200, [{k: v for k, v in c.items() if k not in ('changes_invoice','changes_packing')} for c in CASES])
         if pathname == '/api/health':
             return self.json_response(200, {'ok': True, 'name': 'TradeCheck Lab', 'version': '0.3.0'})
-        assets = {'/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/app.js': 'app.js'}
+        if pathname == '/api/ollama/status':
+            try:
+                from urllib.request import build_opener, ProxyHandler
+                with build_opener(ProxyHandler({})).open('http://127.0.0.1:11434/api/tags', timeout=3) as response:
+                    tags = json.loads(response.read(500_000).decode('utf-8'))
+                names = [item.get('name', '') for item in tags.get('models', []) if isinstance(item, dict)]
+                vision_model = DEFAULT_VISION_MODEL
+                installed = vision_model in names
+                return self.json_response(200, {'available': True, 'vision_model': vision_model,
+                                                'vision_model_installed': installed,
+                                                'models': names})
+            except Exception:
+                return self.json_response(200, {'available': False, 'vision_model': DEFAULT_VISION_MODEL,
+                                                'vision_model_installed': False, 'models': []})
+        if pathname == '/api/gemini/status':
+            configured = bool(os.getenv('GEMINI_API_KEY', '').strip())
+            key_error = False
+            if not configured:
+                try:
+                    from gemini_key_store import load_api_key
+                    configured = bool(load_api_key())
+                except Exception:
+                    key_error = True
+            return self.json_response(200, {
+                'configured': configured,
+                'model': os.getenv('GEMINI_OCR_MODEL', 'gemini-3.8-flash'),
+                'key_store_error': key_error,
+            })
+        assets = {'/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/app.js': 'app.js', '/gemini-toggle.css': 'gemini-toggle.css'}
         if pathname not in assets:
             return self.send_error(404, 'Not found')
         path = WEB / assets[pathname]
@@ -56,18 +87,34 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(length))
             mode = data.get('mode')
             use_llm = data.get('use_llm') is True
+            use_gemini_ocr = data.get('use_gemini_ocr') is True
+            use_local_vision = data.get('use_local_vision') is True
+            vision_model = data.get('vision_model') or DEFAULT_VISION_MODEL
+            if use_local_vision and (not isinstance(vision_model, str) or vision_model not in SUPPORTED_VISION_MODELS):
+                raise ValueError('Choose a supported local Qwen3-VL model.')
             model = data.get('llm_model') or DEFAULT_MODEL
+            if (use_gemini_ocr or use_local_vision) and mode != 'upload':
+                raise ValueError('PDF vision OCR is only available for uploaded PDF documents.')
             if mode == 'sample':
                 case = data.get('sample')
                 if case not in [c['id'] for c in CASES]:
                     raise ValueError('Unknown sample. Pick one of the listed samples.')
-                invoice = (SAMPLES / f'{case}_invoice.pdf').read_bytes()
-                packing = (SAMPLES / f'{case}_packing.pdf').read_bytes()
+                if case == 'multi_line_textile':
+                    invoice_text = MULTILINE_INVOICE
+                    packing_text = MULTILINE_PACKING
+                elif case == 'multi_line_textile_error':
+                    invoice_text = MULTILINE_INVOICE_ERROR
+                    packing_text = MULTILINE_PACKING_ERROR
+                else:
+                    invoice = (SAMPLES / f'{case}_invoice.pdf').read_bytes()
+                    packing = (SAMPLES / f'{case}_packing.pdf').read_bytes()
+                    invoice_text = extract_pdf_text(invoice)
+                    packing_text = extract_pdf_text(packing)
                 extra_case = data.get('extra_case') or ''
                 if extra_case not in ('', *SYNTHETIC_EXTRAS):
                     raise ValueError('Unknown optional draft-document scenario.')
                 result = review_with_local_llm(
-                    extract_pdf_text(invoice), extract_pdf_text(packing),
+                    invoice_text, packing_text,
                     SYNTHETIC_EXTRAS.get(extra_case, {}),
                     {'source': 'SYNTHETIC SAMPLE', 'case': case, 'extra_case': extra_case},
                     use_llm=use_llm, model=model,
@@ -89,18 +136,27 @@ class Handler(BaseHTTPRequestHandler):
                         return base64.b64decode(encoded, validate=True)
                     except (binascii.Error, ValueError):
                         raise ValueError('Invalid PDF data.')
+                invoice_pdf, packing_pdf = decode('invoice_base64'), decode('packing_base64')
                 extras = {kind: decode(f'{kind}_base64') for kind in ('bol', 'coo', 'decl')
                           if data.get(f'{kind}_base64')}
+                pdfs = {'invoice': invoice_pdf, 'packing': packing_pdf, **extras}
+                from pdf_review import extract_bundle, apply_coverage
+                extracted, ocr_status, coverage_issues = extract_bundle(
+                    pdfs, use_gemini_ocr, use_local_vision=use_local_vision,
+                    local_vision_model=vision_model
+                )
                 result = review_with_local_llm(
-                    extract_pdf_text(decode('invoice_base64')),
-                    extract_pdf_text(decode('packing_base64')),
-                    {kind: extract_pdf_text(blob) for kind, blob in extras.items()},
+                    extracted['invoice'], extracted['packing'],
+                    {kind: extracted[kind] for kind in extras},
                     {'source': 'USER-UPLOADED PDFS (IN-MEMORY)',
                      'invoice_name': str(data.get('invoice_name', 'invoice.pdf'))[:100],
                      'packing_name': str(data.get('packing_name', 'packing.pdf'))[:100],
-                     'optional_docs': list(extras)},
+                     'optional_docs': list(extras),
+                     'gemini_ocr': ocr_status},
                     use_llm=use_llm, model=model,
                 )
+                result = apply_coverage(result, ocr_status, coverage_issues)
+
             else:
                 raise ValueError('Choose sample, upload, or text review.')
             self.json_response(200, result)
@@ -128,12 +184,13 @@ def main():
     parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--open', action='store_true', help='Open browser automatically')
     args = parser.parse_args()
-    if not all((SAMPLES / f"{case['id']}_invoice.pdf").exists() for case in CASES):
+    pdf_cases = [case for case in CASES if case['id'] not in ('multi_line_textile', 'multi_line_textile_error')]
+    if not all((SAMPLES / f"{case['id']}_invoice.pdf").exists() for case in pdf_cases):
         from make_samples import generate
         generate()
     address = ('127.0.0.1', args.port)
     server = ThreadingHTTPServer(address, Handler)
-    print(f'\nTradeCheck Lab running at http://127.0.0.1:{args.port}\nPress Ctrl+C to stop. No data is sent to the internet.\n')
+    print(f'\nTradeCheck Lab running at http://127.0.0.1:{args.port}\nPress Ctrl+C to stop. Local OCR stays on this computer; only explicit Gemini OCR uses the cloud.\n')
     if args.open:
         threading.Timer(0.6, lambda: webbrowser.open(f'http://127.0.0.1:{args.port}')).start()
     try:

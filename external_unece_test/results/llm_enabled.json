@@ -1,13 +1,13 @@
 {
   "status": "red",
   "summary": {
-    "checks": 42,
-    "passed": 40,
+    "checks": 41,
+    "passed": 39,
     "flags": 2,
     "critical": 2,
     "review": 0,
-    "processing_ms": 62668.0,
-    "rule_check_ms": 23.3
+    "processing_ms": 52496.3,
+    "rule_check_ms": 7.9
   },
   "invoice_fields": {
     "invoice_number": "INV-2025-031-001",
@@ -117,6 +117,18 @@
       "method": "normalised text"
     }
   ],
+  "line_items": {
+    "invoice": [],
+    "packing": [],
+    "comparisons": [],
+    "summary": {
+      "invoice_rows": 0,
+      "packing_rows": 0,
+      "matched_rows": 0,
+      "checks": 0,
+      "passed": 0
+    }
+  },
   "issues": [
     {
       "severity": "red",
@@ -127,7 +139,10 @@
       "action": "Check the original invoice or enter the missing information.",
       "invoice_value": null,
       "packing_value": null,
-      "confidence": null
+      "confidence": null,
+      "source_documents": [
+        "invoice"
+      ]
     },
     {
       "severity": "red",
@@ -138,7 +153,11 @@
       "action": "Compare both original documents and confirm the correct field before finalising.",
       "invoice_value": "Wave Rider Supplies Pty Ltd",
       "packing_value": "Pacific Trade Bank Ltd",
-      "confidence": null
+      "confidence": null,
+      "source_documents": [
+        "invoice",
+        "bol"
+      ]
     }
   ],
   "metadata": {
@@ -146,11 +165,22 @@
     "raw_json_extraction_evaluated": false,
     "input_document_count": 4
   },
+  "extraction_quality": {
+    "invoice_has_text": true,
+    "packing_has_text": true,
+    "invoice_unreadable_markers": 0,
+    "packing_unreadable_markers": 0,
+    "required_fields_complete": false,
+    "invoice_line_item_table_detected": false,
+    "packing_line_item_table_detected": false,
+    "invoice_line_item_rows": 0,
+    "packing_line_item_rows": 0
+  },
   "limitations": [
     "Prototype only: does not issue or legally approve trade documents.",
-    "Supports one product line per document; multi-line invoices need further development.",
+    "Structured multi-line tables are reconciled only when a recognised header and unambiguous rows are extracted; unfamiliar or wrapped layouts require manual review.",
     "Unit conversion covers kg, pcs and cartons only (plus DOZ, LB and common spellings); anything else is flagged for review.",
-    "PDF text layer required; image-only scanned PDFs need OCR, not yet included.",
+    "Image-only scanned PDFs require optional vision OCR; AI-transcribed documents always require human verification.",
     "No live company, carrier, customs or certificate-of-origin integration.",
     "NLP similarity is a baseline, not a trained model of customs/legal equivalence.",
     "Draft bill of lading and certificate of origin: field-consistency checks only; no authenticity, tariff classification or rules-of-origin determination.",

@@ -1,0 +1,32 @@
+{
+  "source": "results/scanned_holdout_live.json (original Qwen3-VL transcripts)",
+  "fixture": "H01_clean_both_scanned (entirely synthetic image-only PDF pair)",
+  "evaluation": "Heuristic field/cell evidence, NOT independent validation or approval",
+  "gemini_enabled": false,
+  "model_calls_during_replay": 0,
+  "pages": {
+    "invoice": {
+      "supported_values": 30,
+      "examined_values": 32,
+      "unconfirmed_fields": [
+        "Invoice No",
+        "Purchase Order"
+      ],
+      "unconfirmed_count": 2
+    },
+    "packing": {
+      "supported_values": 30,
+      "examined_values": 33,
+      "unconfirmed_fields": [
+        "Invoice No",
+        "Purchase Order",
+        "KN-A7: Cartons"
+      ],
+      "unconfirmed_count": 3
+    }
+  },
+  "total_supported_cells": 60,
+  "total_examined_cells": 65,
+  "status_stays_amber": true,
+  "important_limitation": "Matching OCR text can still miss an entire row; review original pages and any unconfirmed values."
+}

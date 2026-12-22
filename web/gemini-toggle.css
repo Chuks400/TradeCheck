@@ -1,0 +1,14 @@
+
+/* Gemini OCR is a per-run, explicit cloud opt-in. */
+.gemini-control{border:1px solid #d4e1ee;border-radius:11px;padding:14px 16px;background:#f5f9fe;display:grid;gap:8px}
+.ai-toggle{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;text-align:left;padding:3px 0;color:#183653}
+.switch-track{width:43px;height:24px;border-radius:20px;background:#98a6b5;padding:3px;display:inline-flex;align-items:center;flex-shrink:0;transition:background .15s}
+.switch-knob{width:18px;height:18px;border-radius:50%;background:white;box-shadow:0 1px 3px #0003;transition:transform .15s}
+.ai-toggle.on .switch-track{background:#16835c}
+.ai-toggle.on .switch-knob{transform:translateX(19px)}
+.toggle-copy{display:grid;gap:3px}
+.toggle-copy strong{font-size:14px}
+.toggle-copy small,.gemini-help,.gemini-key-status{font-size:11px;color:#6a8199;line-height:1.5}
+.gemini-help,.gemini-key-status{margin:0}
+.gemini-key-status.ready{color:#16734f;font-weight:700}
+.gemini-key-status.missing{color:#9a5a12}

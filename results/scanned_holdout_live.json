@@ -1,0 +1,481 @@
+{
+  "classification": "synthetic holdout, not company records",
+  "mode": "live_local_vision",
+  "model": "qwen3-vl:2b-instruct",
+  "gemini_enabled": false,
+  "cases": [
+    {
+      "case": "H01_clean_both_scanned",
+      "layout": "both",
+      "fault": null,
+      "elapsed_seconds": 106.036,
+      "status_expected": "green",
+      "status_actual": "amber",
+      "triage_correct": false,
+      "false_green": false,
+      "exact_values": 65,
+      "expected_values": 65,
+      "value_errors": [],
+      "ocr": {
+        "local_vision_stopped_on_error": false,
+        "gemini_stopped_on_error": false,
+        "enabled": true,
+        "local_vision_enabled": true,
+        "gemini_enabled": false,
+        "status": "applied",
+        "documents_processed": [
+          "invoice",
+          "packing"
+        ],
+        "pages_processed": [
+          {
+            "document": "invoice",
+            "page": 1,
+            "provider": "ollama",
+            "model": "qwen3-vl:2b-instruct"
+          },
+          {
+            "document": "packing",
+            "page": 1,
+            "provider": "ollama",
+            "model": "qwen3-vl:2b-instruct"
+          }
+        ],
+        "page_coverage": {
+          "invoice": [
+            {
+              "page": 1,
+              "method": "qwen3-vl",
+              "native_characters": 0,
+              "image_dominant": true,
+              "independent_corroboration": "mismatch"
+            }
+          ],
+          "packing": [
+            {
+              "page": 1,
+              "method": "qwen3-vl",
+              "native_characters": 0,
+              "image_dominant": true,
+              "independent_corroboration": "mismatch"
+            }
+          ]
+        },
+        "page_limit_per_review": 2,
+        "extraction_ms": 105594.3
+      },
+      "issues": [
+        {
+          "code": "LOCAL_VISION_UNCORROBORATED",
+          "severity": "amber",
+          "field": "invoice"
+        },
+        {
+          "code": "LOCAL_VISION_UNCORROBORATED",
+          "severity": "amber",
+          "field": "packing"
+        }
+      ],
+      "transcript": {
+        "invoice": "COMMERCIAL INVOICE\nSYNTHETIC HOLDOUT - FICTIONAL DATA\nInvoice No: TX-H01-A7\nExporter: River Loom Ltd (FICTIONAL)\nConsignee: Sample Coast Stores (FICTIONAL)\nPurchase Order: PO-H01-K9\nCountry of Origin: China\nInvoice Date: 2026-12-02\nCurrency: USD\nTerms of Delivery: FOB\nStyle No | Description | Size | Colour | Quantity (pcs) | Unit Price (USD) | Amount (USD)\nKN-A7 | Rib cotton vest | M | Blue | 80 | 5.50 | 440.00\nWV-B4 | Linen blend shirt | L | Sand | 120 | 7.25 | 870.00\nFL-C9 | Fleece pullover | S | Black | 45 | 12.80 | 576.00\nTotal Quantity: 245\nTotal Value (USD): 1886.00\nCartons: 13",
+        "packing": "PACKING LIST\nSYNTHETIC HOLDOUT - FICTIONAL DATA\nInvoice No: TX-H01-A7\nExporter: River Loom Ltd (FICTIONAL)\nConsignee: Sample Coast Stores (FICTIONAL)\nPurchase Order: PO-H01-K9\nCountry of Origin: China\nStyle No | Description | Size | Colour | Quantity (pcs) | Cartons | Gross Weight (kg) | Net Weight (kg)\nFL-C9 | Fleece pullover | S | Black | 45 | 3 | 28 | 25\nWV-B4 | Linen blend shirt | L | Sand | 120 | 6 | 54 | 48\nKN-A7 | Rib cotton vest | M | Blue | 80 | 4 | 36 | 32\nTotal Quantity: 245\nCartons: 13\nGross Weight (kg): 118\nNet Weight (kg): 105"
+      }
+    },
+    {
+      "case": "H02_quantity_discrepancy",
+      "layout": "packing",
+      "fault": "quantity",
+      "elapsed_seconds": 52.453,
+      "status_expected": "red",
+      "status_actual": "red",
+      "triage_correct": true,
+      "false_green": false,
+      "exact_values": 65,
+      "expected_values": 65,
+      "value_errors": [],
+      "ocr": {
+        "local_vision_stopped_on_error": false,
+        "gemini_stopped_on_error": false,
+        "enabled": true,
+        "local_vision_enabled": true,
+        "gemini_enabled": false,
+        "status": "applied",
+        "documents_processed": [
+          "packing"
+        ],
+        "pages_processed": [
+          {
+            "document": "packing",
+            "page": 1,
+            "provider": "ollama",
+            "model": "qwen3-vl:2b-instruct"
+          }
+        ],
+        "page_coverage": {
+          "invoice": [
+            {
+              "page": 1,
+              "method": "native",
+              "native_characters": 590,
+              "image_dominant": false,
+              "independent_corroboration": "not_applicable"
+            }
+          ],
+          "packing": [
+            {
+              "page": 1,
+              "method": "qwen3-vl",
+              "native_characters": 0,
+              "image_dominant": true,
+              "independent_corroboration": "mismatch"
+            }
+          ]
+        },
+        "page_limit_per_review": 2,
+        "extraction_ms": 52311.0
+      },
+      "issues": [
+        {
+          "code": "CROSS_DOCUMENT_MISMATCH",
+          "severity": "red",
+          "field": "quantity"
+        },
+        {
+          "code": "LINE_ITEM_FIELD_MISMATCH",
+          "severity": "red",
+          "field": "quantity"
+        },
+        {
+          "code": "LOCAL_VISION_UNCORROBORATED",
+          "severity": "amber",
+          "field": "packing"
+        }
+      ],
+      "transcript": {
+        "invoice": "COMMERCIAL INVOICE\nSYNTHETIC HOLDOUT - FICTIONAL DATA\nInvoice No: TX-H02-A7\nExporter: River Loom Ltd (FICTIONAL)\nConsignee: Sample Coast Stores (FICTIONAL)\nPurchase Order: PO-H02-K9\nCountry of Origin: China\nInvoice Date: 2026-12-02\nCurrency: USD\nTerms of Delivery: FOB\nStyle No | Description | Size | Colour | Quantity (pcs) | Unit Price (USD) | Amount (USD)\nKN-A7 | Rib cotton vest | M | Blue | 80 | 5.50 | 440.00\nWV-B4 | Linen blend shirt | L | Sand | 120 | 7.25 | 870.00\nFL-C9 | Fleece pullover | S | Black | 45 | 12.80 | 576.00\nTotal Quantity: 245\nTotal Value (USD): 1886.00\nCartons: 13",
+        "packing": "PACKING LIST\nSYNTHETIC HOLDOUT - FICTIONAL DATA\nInvoice No: TX-H02-A7\nExporter: River Loom Ltd (FICTIONAL)\nConsignee: Sample Coast Stores (FICTIONAL)\nPurchase Order: PO-H02-K9\nCountry of Origin: China\nStyle No | Description | Size | Colour | Quantity (pcs) | Cartons | Gross Weight (kg) | Net Weight (kg)\nFL-C9 | Fleece pullover | S | Black | 45 | 3 | 28 | 25\nWV-B4 | Linen blend shirt | L | Sand | 110 | 6 | 54 | 48\nKN-A7 | Rib cotton vest | M | Blue | 80 | 4 | 36 | 32\nTotal Quantity: 235\nCartons: 13\nGross Weight (kg): 118\nNet Weight (kg): 105"
+      }
+    },
+    {
+      "case": "H03_missing_invoice_number",
+      "layout": "invoice",
+      "fault": "invoice_number",
+      "elapsed_seconds": 55.572,
+      "status_expected": "not_green",
+      "status_actual": "red",
+      "triage_correct": true,
+      "false_green": false,
+      "exact_values": 65,
+      "expected_values": 65,
+      "value_errors": [],
+      "ocr": {
+        "local_vision_stopped_on_error": false,
+        "gemini_stopped_on_error": false,
+        "enabled": true,
+        "local_vision_enabled": true,
+        "gemini_enabled": false,
+        "status": "applied",
+        "documents_processed": [
+          "invoice"
+        ],
+        "pages_processed": [
+          {
+            "document": "invoice",
+            "page": 1,
+            "provider": "ollama",
+            "model": "qwen3-vl:2b-instruct"
+          }
+        ],
+        "page_coverage": {
+          "invoice": [
+            {
+              "page": 1,
+              "method": "qwen3-vl",
+              "native_characters": 0,
+              "image_dominant": true,
+              "independent_corroboration": "mismatch"
+            }
+          ],
+          "packing": [
+            {
+              "page": 1,
+              "method": "native",
+              "native_characters": 546,
+              "image_dominant": false,
+              "independent_corroboration": "not_applicable"
+            }
+          ]
+        },
+        "page_limit_per_review": 2,
+        "extraction_ms": 55405.3
+      },
+      "issues": [
+        {
+          "code": "MISSING_REQUIRED_FIELD",
+          "severity": "red",
+          "field": "invoice_number"
+        },
+        {
+          "code": "LOCAL_VISION_UNCORROBORATED",
+          "severity": "amber",
+          "field": "invoice"
+        }
+      ],
+      "transcript": {
+        "invoice": "COMMERCIAL INVOICE\nSYNTHETIC HOLDOUT - FICTIONAL DATA\nExporter: River Loom Ltd (FICTIONAL)\nConsignee: Sample Coast Stores (FICTIONAL)\nPurchase Order: PO-H03-K9\nCountry of Origin: China\nInvoice Date: 2026-12-02\nCurrency: USD\nTerms of Delivery: FOB\nStyle No | Description | Size | Colour | Quantity (pcs) | Unit Price (USD) | Amount (USD)\nKN-A7 | Rib cotton vest | M | Blue | 80 | 5.50 | 440.00\nWV-B4 | Linen blend shirt | L | Sand | 120 | 7.25 | 870.00\nFL-C9 | Fleece pullover | S | Black | 45 | 12.80 | 576.00\nTotal Quantity: 245\nTotal Value (USD): 1886.00\nCartons: 13",
+        "packing": "PACKING LIST\nSYNTHETIC HOLDOUT - FICTIONAL DATA\nInvoice No: TX-H03-A7\nExporter: River Loom Ltd (FICTIONAL)\nConsignee: Sample Coast Stores (FICTIONAL)\nPurchase Order: PO-H03-K9\nCountry of Origin: China\nStyle No | Description | Size | Colour | Quantity (pcs) | Cartons | Gross Weight (kg) | Net Weight (kg)\nFL-C9 | Fleece pullover | S | Black | 45 | 3 | 28 | 25\nWV-B4 | Linen blend shirt | L | Sand | 120 | 6 | 54 | 48\nKN-A7 | Rib cotton vest | M | Blue | 80 | 4 | 36 | 32\nTotal Quantity: 245\nCartons: 13\nGross Weight (kg): 118\nNet Weight (kg): 105"
+      }
+    },
+    {
+      "case": "H04_missing_row_net_weight",
+      "layout": "packing",
+      "fault": "net_kg",
+      "elapsed_seconds": 58.237,
+      "status_expected": "not_green",
+      "status_actual": "amber",
+      "triage_correct": true,
+      "false_green": false,
+      "exact_values": 65,
+      "expected_values": 65,
+      "value_errors": [],
+      "ocr": {
+        "local_vision_stopped_on_error": false,
+        "gemini_stopped_on_error": false,
+        "enabled": true,
+        "local_vision_enabled": true,
+        "gemini_enabled": false,
+        "status": "applied",
+        "documents_processed": [
+          "packing"
+        ],
+        "pages_processed": [
+          {
+            "document": "packing",
+            "page": 1,
+            "provider": "ollama",
+            "model": "qwen3-vl:2b-instruct"
+          }
+        ],
+        "page_coverage": {
+          "invoice": [
+            {
+              "page": 1,
+              "method": "native",
+              "native_characters": 590,
+              "image_dominant": false,
+              "independent_corroboration": "not_applicable"
+            }
+          ],
+          "packing": [
+            {
+              "page": 1,
+              "method": "qwen3-vl",
+              "native_characters": 0,
+              "image_dominant": true,
+              "independent_corroboration": "mismatch"
+            }
+          ]
+        },
+        "page_limit_per_review": 2,
+        "extraction_ms": 58060.8
+      },
+      "issues": [
+        {
+          "code": "LINE_ITEM_PRINTED_COLUMN_EMPTY",
+          "severity": "amber",
+          "field": "net_kg"
+        },
+        {
+          "code": "LOCAL_VISION_UNCORROBORATED",
+          "severity": "amber",
+          "field": "packing"
+        }
+      ],
+      "transcript": {
+        "invoice": "COMMERCIAL INVOICE\nSYNTHETIC HOLDOUT - FICTIONAL DATA\nInvoice No: TX-H04-A7\nExporter: River Loom Ltd (FICTIONAL)\nConsignee: Sample Coast Stores (FICTIONAL)\nPurchase Order: PO-H04-K9\nCountry of Origin: China\nInvoice Date: 2026-12-02\nCurrency: USD\nTerms of Delivery: FOB\nStyle No | Description | Size | Colour | Quantity (pcs) | Unit Price (USD) | Amount (USD)\nKN-A7 | Rib cotton vest | M | Blue | 80 | 5.50 | 440.00\nWV-B4 | Linen blend shirt | L | Sand | 120 | 7.25 | 870.00\nFL-C9 | Fleece pullover | S | Black | 45 | 12.80 | 576.00\nTotal Quantity: 245\nTotal Value (USD): 1886.00\nCartons: 13",
+        "packing": "PACKING LIST\nSYNTHETIC HOLDOUT - FICTIONAL DATA\nInvoice No: TX-H04-A7\nExporter: River Loom Ltd (FICTIONAL)\nConsignee: Sample Coast Stores (FICTIONAL)\nPurchase Order: PO-H04-K9\nCountry of Origin: China\nStyle No | Description | Size | Colour | Quantity (pcs) | Cartons | Gross Weight (kg) | Net Weight (kg)\nFL-C9 | Fleece pullover | S | Black | 45 | 3 | 28 | 25\nWV-B4 | Linen blend shirt | L | Sand | 120 | 6 | 54 |\nKN-A7 | Rib cotton vest | M | Blue | 80 | 4 | 36 | 32\nTotal Quantity: 245\nCartons: 13\nGross Weight (kg): 118\nNet Weight (kg): 105"
+      }
+    },
+    {
+      "case": "H05_mixed_pdf_missing_price",
+      "layout": "mixed_invoice",
+      "fault": "unit_price",
+      "elapsed_seconds": 51.425,
+      "status_expected": "not_green",
+      "status_actual": "red",
+      "triage_correct": true,
+      "false_green": false,
+      "exact_values": 58,
+      "expected_values": 65,
+      "value_errors": [
+        {
+          "document": "invoice",
+          "row": [
+            "WV-B4",
+            "L",
+            "Sand"
+          ],
+          "field": "sku",
+          "expected": "WV-B4",
+          "actual": null
+        },
+        {
+          "document": "invoice",
+          "row": [
+            "WV-B4",
+            "L",
+            "Sand"
+          ],
+          "field": "description",
+          "expected": "Linen blend shirt",
+          "actual": null
+        },
+        {
+          "document": "invoice",
+          "row": [
+            "WV-B4",
+            "L",
+            "Sand"
+          ],
+          "field": "size",
+          "expected": "L",
+          "actual": null
+        },
+        {
+          "document": "invoice",
+          "row": [
+            "WV-B4",
+            "L",
+            "Sand"
+          ],
+          "field": "color",
+          "expected": "Sand",
+          "actual": null
+        },
+        {
+          "document": "invoice",
+          "row": [
+            "WV-B4",
+            "L",
+            "Sand"
+          ],
+          "field": "quantity",
+          "expected": "120",
+          "actual": null
+        },
+        {
+          "document": "invoice",
+          "row": [
+            "WV-B4",
+            "L",
+            "Sand"
+          ],
+          "field": "unit_price",
+          "expected": null,
+          "actual": null
+        },
+        {
+          "document": "invoice",
+          "row": [
+            "WV-B4",
+            "L",
+            "Sand"
+          ],
+          "field": "line_total",
+          "expected": "870.00",
+          "actual": null
+        },
+        {
+          "document": "invoice",
+          "field": "row_count",
+          "expected": 3,
+          "actual": 2
+        }
+      ],
+      "ocr": {
+        "local_vision_stopped_on_error": false,
+        "gemini_stopped_on_error": false,
+        "enabled": true,
+        "local_vision_enabled": true,
+        "gemini_enabled": false,
+        "status": "applied",
+        "documents_processed": [
+          "invoice"
+        ],
+        "pages_processed": [
+          {
+            "document": "invoice",
+            "page": 2,
+            "provider": "ollama",
+            "model": "qwen3-vl:2b-instruct"
+          }
+        ],
+        "page_coverage": {
+          "invoice": [
+            {
+              "page": 1,
+              "method": "native",
+              "native_characters": 268,
+              "image_dominant": false,
+              "independent_corroboration": "not_applicable"
+            },
+            {
+              "page": 2,
+              "method": "qwen3-vl",
+              "native_characters": 0,
+              "image_dominant": true,
+              "independent_corroboration": "mismatch"
+            }
+          ],
+          "packing": [
+            {
+              "page": 1,
+              "method": "native",
+              "native_characters": 546,
+              "image_dominant": false,
+              "independent_corroboration": "not_applicable"
+            }
+          ]
+        },
+        "page_limit_per_review": 2,
+        "extraction_ms": 51250.7
+      },
+      "issues": [
+        {
+          "code": "LINE_ITEM_DOCUMENT_TOTAL_MISMATCH",
+          "severity": "red",
+          "field": "quantity"
+        },
+        {
+          "code": "LINE_ITEM_DOCUMENT_TOTAL_MISMATCH",
+          "severity": "red",
+          "field": "total_value_usd"
+        },
+        {
+          "code": "LINE_ITEM_ROW_UNPARSED",
+          "severity": "amber",
+          "field": "line_items"
+        },
+        {
+          "code": "LINE_ITEM_MISSING_FROM_OTHER_DOCUMENT",
+          "severity": "red",
+          "field": "line_items"
+        },
+        {
+          "code": "LOCAL_VISION_UNCORROBORATED",
+          "severity": "amber",
+          "field": "invoice"
+        }
+      ],
+      "transcript": {
+        "invoice": "COMMERCIAL INVOICE\nSYNTHETIC HOLDOUT - FICTIONAL DATA\nInvoice No: TX-H05-A7\nExporter: River Loom Ltd (FICTIONAL)\nConsignee: Sample Coast Stores (FICTIONAL)\nPurchase Order: PO-H05-K9\nCountry of Origin: China\nInvoice Date: 2026-12-02\nCurrency: USD\nTerms of Delivery: FOB\nStyle No | Description | Size | Colour | Quantity (pcs) | Unit Price (USD) | Amount (USD)\n---------|-----------|-------|--------|----------------|----------------|----------------\nKN-A7 | Rib cotton vest | M | Blue | 80 | 5.50 | 440.00\nWV-B4 | Linen blend shirt | L | Sand | 120 | 870.00\nFL-C9 | Fleece pullover | S | Black | 45 | 12.80 | 576.00\nTotal Quantity: 245\nTotal Value (USD): 1886.00\nCartons: 13",
+        "packing": "PACKING LIST\nSYNTHETIC HOLDOUT - FICTIONAL DATA\nInvoice No: TX-H05-A7\nExporter: River Loom Ltd (FICTIONAL)\nConsignee: Sample Coast Stores (FICTIONAL)\nPurchase Order: PO-H05-K9\nCountry of Origin: China\nStyle No | Description | Size | Colour | Quantity (pcs) | Cartons | Gross Weight (kg) | Net Weight (kg)\nFL-C9 | Fleece pullover | S | Black | 45 | 3 | 28 | 25\nWV-B4 | Linen blend shirt | L | Sand | 120 | 6 | 54 | 48\nKN-A7 | Rib cotton vest | M | Blue | 80 | 4 | 36 | 32\nTotal Quantity: 245\nCartons: 13\nGross Weight (kg): 118\nNet Weight (kg): 105"
+      }
+    }
+  ],
+  "completed_cases": 5,
+  "false_greens": 0,
+  "triage_correct": 4,
+  "exact_values": 318,
+  "expected_values": 325
+}
