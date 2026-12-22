@@ -6,7 +6,15 @@ TradeCheck checks one **commercial invoice** against one **packing list** before
 
 > **Important:** All included sample documents are **fictional** and NOT Shenzhou International's actual shipping documents. The system is a first prototype, not a deployed product or customs-compliance decision tool.
 
-## Current scanned-document workflow (development branch)
+## Project Background
+
+TradeCheck Lab was developed as part of the International Supply Chain Competition under **Topic 2: AI-Enabled Optimization of International Supply Chain Business Processes**.
+
+The research explores how artificial intelligence can support document verification, reduce repetitive manual work and improve information consistency across international trade processes.
+
+Shenzhou International serves as the company's case study context. The sample documents included in this project are fictional and do not contain confidential company information.
+
+## Current scanned-document workflow
 
 - **Local Qwen3-VL:** Install and run `qwen3-vl:2b-instruct` in Ollama. On the upload screen, select local image OCR; scanned PDF pages are rendered locally and processed on your computer. The separate text-only `qwen2.5:3b` model is not an image OCR model.
 - **Gemini:** Independent, OFF-by-default upload-only switch. It is reset OFF after every run. A Gemini request is a **cloud transmission** of the selected PDF page; do not enable it for private data without authorisation. The key can be configured with `py configure_gemini.py` and is stored for the current Windows user using DPAPI; never paste it into source control.
@@ -139,7 +147,7 @@ Review **the same 7 document pairs** manually and record who spotted which known
 
 The finals feedback identified two priorities: improve extraction/review of scanned and multi-line textile export documents, and make sure incomplete extraction is never presented as a clean approval.
 
-Current hardening in the development branch:
+Current reliability features:
 - Missing required invoice or packing-list fields remain RED.
 - Explicit `[UNREADABLE]` markers from a vision transcription produce an AMBER human-review finding.
 - A conservative multi-line textile table parser recognises structured rows with explicit headers, matches style/SKU plus size and colour, and compares rows even when their order differs.
@@ -176,9 +184,9 @@ This prototype is meant to support a focused **pre-issuance invoice vs packing-l
 
 ## Competition-final development work
 
-See [CODE_GUIDE_ADDENDUM_FINALS.md](CODE_GUIDE_ADDENDUM_FINALS.md) for the development-branch implementation of multi-line textile item checks, page-level scanned-PDF coverage, OCR safeguards and current limitations. These changes are under review in a pull request and are not yet part of the main branch.
+See [CODE_GUIDE_ADDENDUM_FINALS.md](CODE_GUIDE_ADDENDUM_FINALS.md) for the implementation of multi-line textile item checks, page-level scanned-PDF coverage, OCR safeguards and current limitations. These changes are included in this version.
 
-### Local Qwen3-VL vision OCR (development branch)
+### Local Qwen3-VL vision OCR
 
 The upload workflow includes an opt-in local Qwen3-VL vision OCR path through Ollama. It renders scanned PDF pages to JPEG locally and sends image bytes only to the local Ollama chat endpoint. Gemini remains a separate cloud opt-in. Both vision paths share a maximum of two processed pages per review. A local vision failure is not silently accepted; the affected page remains unreadable and is routed for review. Successfully transcribed local pages are fed into the existing deterministic comparison engine. Windows built-in OCR independently reads the page pixels (English recognition pack required); only exact line-wise agreement, normalising whitespace but retaining case, row order, punctuation and every table delimiter, clears the local OCR coverage flag. Disagreement, missing independent OCR, unreadable cells and incomplete output remain amber or red. This conservative agreement check is not proof of correctness. Each vision provider stops on its first error; an independently opted-in provider can continue within the shared two-page budget. This does not guarantee extraction accuracy: verify against independent scanned textile documents before making performance claims.
 
@@ -196,4 +204,23 @@ The Gemini switch is a one-run upload-only opt-in. Clicking it outside the uploa
 - The extra `py -m evaluation.replay_independent_evidence` checks the already-saved clean scanned case against built-in Windows OCR with **zero LLM/cloud requests**. It found textual support for **60 of 65 examined candidate label/cell values** and isolated five unconfirmed candidates (invoice/PO identifiers plus a carton cell). The case **remains AMBER** because exact field matches cannot detect omitted rows or certify accuracy. See `results/scanned_h01_independent_evidence.json`.
 - Run `py -m unittest discover -s tests` for the **101 passing automated tests** (at the time of this report).
 
-**Limits:** These are synthetic evaluations with a tiny sample, not industry-calibrated error rates or evidence of real Shenzhou International deployment. No end-to-end human review time has been measured, and all ambiguous real documents must be manually confirmed.
+**Limits:** These are synthetic evaluations with a tiny sample, not industry-calibrated error rates or evidence of real Shenzhou International deployment. This benchmark does not measure end-to-end human review time, and all ambiguous real documents must be manually confirmed.
+
+## Potential Applications
+
+- International trade document verification.
+- Export and import operations.
+- Supply chain process optimization.
+- Logistics document review.
+- Manufacturing export documentation.
+- Freight forwarding operations.
+- AI-assisted business process automation.
+- Supply chain management research.
+
+## Research Purpose
+
+TradeCheck Lab explores the practical application of artificial intelligence in international supply chain management, with the goal of improving document review efficiency, information consistency and decision support while maintaining appropriate human oversight.
+
+## Operating cost study
+
+See [the operating cost study](results/operating_cost_study/README.md) for benchmark measurements and cost assumptions.
