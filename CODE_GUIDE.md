@@ -1,192 +1,244 @@
 # TradeCheck Code Guide
 
-**Project:** TradeCheck Lab — AI-Assisted Trade Document Review  
-**Prototype version:** MVP v0.3  
-**Research context:** Topic 2 — AI-enabled optimization of international supply-chain business processes  
-**Repository:** https://github.com/Chuks400/TradeCheck
+**Project:** TradeCheck Lab — AI-Assisted Trade Document Verification  
+**Version:** MVP v0.3  
+**Repository:** [Chuks400/TradeCheck](https://github.com/Chuks400/TradeCheck)
 
-This guide explains how to navigate the source code, follow one review request through the system, understand the JSON output, and reproduce the included tests. It describes the current prototype; it is not a specification for features that have not been implemented.
+This guide covers the system architecture, source code, document processing pipeline, API output and testing procedures.
 
-## 1. What the prototype does
+## 1. System Overview
 
-TradeCheck is a local-first prototype for pre-issuance consistency review. It compares:
+TradeCheck performs pre-issuance consistency checks across international trade documents.
 
-- **Required:** one commercial invoice and one packing list.
-- **Optional:** one draft bill of lading, one draft certificate of origin, and one draft customs declaration.
+**Required documents:**
 
-It extracts labelled values, normalizes selected formats and units, compares fields that are available in the supplied documents, applies a small set of validation rules, and returns findings for a person to review.
+- Commercial invoice
+- Packing list
 
-The prototype supports one product line per invoice/packing-list pair. It is an advisory review tool: it does not issue documents, authenticate documents, classify goods under customs law, determine legal origin, calculate duties, or approve shipments.
+**Optional documents:**
 
-> **Research-data note:** The bundled demo documents are fictional. The external UNECE example is a published fictional example transformed into labelled text for this prototype. Neither dataset is Shenzhou International's internal shipment data.
+- Draft bill of lading
+- Draft certificate of origin
+- Draft customs declaration
 
-## 2. End-to-end processing flow
+The system supports native PDF extraction, scanned document OCR, multi-line product reconciliation, NLP-based description comparison and deterministic validation.
+
+## 2. System Architecture
 
 ```text
-Browser interface (web/)
-        |
-        | GET /api/health, GET /api/samples
-        | POST /api/review
-        v
-app.py — local HTTP server
-        |
-        +-- sample mode: reads generated PDFs from samples/
-        |
-        +-- upload mode: decodes uploaded PDF data in memory
-        |
-        +-- text mode: accepts pasted document text
+Browser Interface (web/)
         |
         v
-PDF text extraction (engine.py / PyMuPDF)
+Local HTTP Server (app.py)
+        |
+        +-- Sample documents
+        +-- PDF uploads
+        +-- Pasted document text
         |
         v
-Optional local field extraction (llm_review.py / Ollama)
-        |  OFF: original extracted text goes to the rule engine
-        |  ON: model may suggest source-grounded fields missing from parsing
-        v
-Core checks (engine.py)
+Document Extraction
         |
-        +-- Optional draft checks (extended_review.py)
-        |
-        v
-Structured JSON result
+        +-- Native PDF text (PyMuPDF)
+        +-- Local vision OCR (Qwen3-VL)
+        +-- Independent Windows OCR
+        +-- Optional Gemini OCR
         |
         v
-Browser results and downloadable report
+Optional LLM Field Extraction
+        |
+        v
+Parsing and Normalisation
+        |
+        +-- Document-level fields
+        +-- Multi-line product records
+        |
+        v
+Deterministic Validation
+        |
+        +-- Invoice / packing list
+        +-- Supporting documents
+        +-- Extraction quality checks
+        |
+        v
+Structured JSON Report
+        |
+        v
+Browser Results / JSON / CSV Export
 ```
 
-The LLM is an optional extraction assistant. The deterministic checks remain responsible for comparisons and validation. The LLM is not a separate shipment-approval decision-maker.
+AI models assist with extraction. The deterministic engine controls document comparisons and review classification.
 
-## 3. Source-code map
+## 3. Source Code Structure
 
-| File or folder | Responsibility |
+| File or Directory | Responsibility |
 |---|---|
-| `app.py` | Starts the local HTTP server and handles the browser API. Routes sample, PDF-upload and pasted-text review requests. |
-| `engine.py` | Core PDF text extraction, label parsing, value normalization, invoice/packing-list comparisons, basic validation rules and result construction. |
-| `extended_review.py` | Adds advisory comparisons for draft bills of lading, certificates of origin and customs declarations. |
-| `llm_review.py` | Optional local Ollama field extraction, source-text checks, field enrichment, extraction safeguards and rule-only fallback. |
-| `make_samples.py` | Generates the fictional invoice, packing-list and customs-declaration demo PDFs. |
-| `web/index.html` | Browser interface structure and document-input controls. |
-| `web/app.js` | Browser-side interactions, request construction and display/export of review results. |
-| `web/style.css` | Interface styling and responsive layout. |
-| `samples/` | Fictional labelled PDF test documents; not real company records. |
-| `tests/` | Unit, integration and UI-contract tests. |
-| `evaluation/` | Blank measurement template and a script for summarizing independently recorded manual-versus-tool observations. |
-| `external_unece_test/` | Documented external-example exercise, transformed text inputs, reference checks and saved output JSON. |
-| `research_context.md` | Publicly reported Shenzhou company context and explicit notes about what those figures do and do not establish. |
-| `requirements.txt` | Python package dependencies. |
+| `app.py` | HTTP server, API endpoints and request handling |
+| `engine.py` | Field extraction, normalisation, NLP and validation |
+| `line_items.py` | Multi-line product parsing and reconciliation |
+| `pdf_review.py` | Page-level PDF processing and OCR coverage |
+| `extended_review.py` | Supporting trade document comparisons |
+| `llm_review.py` | Local LLM integration and extraction safeguards |
+| `llm_live_smoke.py` | Live local model testing |
+| `configure_gemini.py` | Gemini API credential configuration |
+| `make_samples.py` | Synthetic PDF generation |
+| `web/index.html` | User interface structure |
+| `web/app.js` | Frontend interactions and API communication |
+| `web/style.css` | Interface styling |
+| `samples/` | Synthetic trade documents |
+| `tests/` | Automated tests |
+| `evaluation/` | Evaluation scripts and measurement templates |
+| `results/` | Experimental results |
+| `external_unece_test/` | Published UNECE example evaluation |
+| `research_context.md` | Shenzhou International case-study context |
+| `requirements.txt` | Python dependencies |
 
-### Main function entry points
+### Main Function Entry Points
 
-- `app.py → Handler.do_POST()`: receives a review request and selects the input mode.
-- `engine.py → extract_pdf_text()`: reads selectable text from a PDF.
-- `engine.py → parse_fields()`: recognizes supported field labels and their values.
-- `engine.py → review_texts()`: performs the core invoice/packing-list review and builds the base result.
-- `extended_review.py → review_bundle_texts()`: adds checks for any optional draft documents supplied.
-- `llm_review.py → review_with_local_llm()`: optionally enriches document text with local model suggestions, then calls the review pipeline.
-- `make_samples.py → generate()`: recreates the fictional sample PDFs.
-- `evaluation/summarize.py → score()`: calculates summary metrics from a CSV of actual observations.
+| Function | Purpose |
+|---|---|
+| `Handler.do_POST()` | Processes API review requests |
+| `extract_pdf_text()` | Extracts native PDF text |
+| `parse_fields()` | Identifies supported document fields |
+| `review_texts()` | Performs core document validation |
+| `review_bundle_texts()` | Reviews optional supporting documents |
+| `review_with_local_llm()` | Performs optional LLM-assisted extraction |
+| `generate()` | Generates synthetic sample PDFs |
+| `score()` | Calculates evaluation metrics |
 
-## 4. Document fields and checks
+## 4. Document Validation
 
-### Core invoice and packing-list checks
+### Core Fields
 
-The parser recognizes labelled fields including:
+| Category | Fields |
+|---|---|
+| Document References | Invoice number, invoice date, purchase order |
+| Trading Parties | Exporter, consignee |
+| Product Information | Description, SKU, size, colour, HS code |
+| Shipment Information | Quantity, cartons, gross weight, net weight |
+| Financial Information | Unit price, line amount, invoice total, currency |
+| Trade Information | Country of origin, delivery terms |
 
-- Invoice number and invoice/document date
-- Exporter, consignee and purchase-order reference
-- Product description, HS code and country of origin
-- Quantity, cartons, gross weight and net weight
-- Unit price, invoice total, currency and delivery terms
+Required fields are defined in `REQUIRED` within `engine.py`.
 
-The required-field lists are defined by `REQUIRED` in `engine.py`. Some fields are required in one document but not the other; for example, gross weight is required on the packing list, not automatically on the invoice.
+Product descriptions are compared using character n-gram TF-IDF, with a text-similarity fallback when scikit-learn is unavailable.
 
-The comparison logic checks fields only when both documents contain a value. Numeric comparisons use the supported normalization rules. Company-name differences that appear to be legal-suffix or spelling variations can be sent for human review. Product descriptions use character n-gram TF-IDF similarity when scikit-learn is available, with a text-similarity fallback.
+### Validation Rules
 
-Additional core rules include:
+- Positive and valid numeric values.
+- Gross weight greater than or equal to net weight.
+- Quantity multiplied by unit price equals the corresponding amount within the configured tolerance.
+- Consistent document references and shipment information.
+- Recognisable and valid document dates.
+- Missing required fields and unreadable content detection.
 
-- Positive and valid quantity, carton and weight values
-- Gross weight must not be lower than net weight when both are available
-- Invoice total should equal quantity multiplied by unit price, within the configured tolerance
-- Invoice date should be recognizable and should not be unexpectedly in the future
+Unit normalisation supports selected aliases for kilograms, pounds, pieces, cartons and dozens.
 
-Unit normalization is limited. The code supports selected aliases for kilograms, pieces, cartons, dozens and pounds; it does not convert every possible trade unit.
+### Supporting Documents
 
-### Optional draft-document checks
-
-The optional document types are keyed internally as:
-
-| Input document | Internal key | Examples of fields checked |
+| Document | Internal Key | Validation Scope |
 |---|---|---|
-| Draft bill of lading | `bol` | Invoice/PO reference, consignee, description, quantity, cartons and weights |
-| Draft certificate of origin | `coo` | Invoice reference, consignee, description, origin and quantity |
-| Draft customs declaration | `decl` | Exporter/consignee, PO, HS code, description, quantity, packages, weights, origin, value, currency and terms |
+| Bill of Lading | `bol` | References, consignee, quantities, cartons and weights |
+| Certificate of Origin | `coo` | References, product description, origin and quantity |
+| Customs Declaration | `decl` | HS code, shipment information, value, currency and terms |
 
-The customs-declaration parser includes Chinese labels. The HS comparison uses the first six digits. Declaration and export dates are checked so that an unreadable or ambiguous date is referred for review and a declaration date later than the export date is flagged.
+The customs declaration parser supports recognised Chinese labels. HS codes are compared using the first six digits, and declaration dates are checked against export dates.
 
-These are field-consistency checks only. They do not authenticate a bill of lading or certificate, decide customs classification, establish rules of origin, or verify customs release. Optional documents are not mandatory for every review.
+## 5. AI Integration
 
-## 5. Optional local LLM
+### Local Vision OCR
 
-The default model name is `qwen2.5:3b`. The application communicates with Ollama at `http://127.0.0.1:11434/api/chat`.
+Qwen3-VL processes scanned PDF pages through Ollama.
 
-When the LLM option is enabled:
+```bash
+ollama pull qwen3-vl:2b-instruct
+```
 
-1. The model is asked to return candidate field values in a constrained JSON structure.
-2. The code accepts a suggested value only if the value can be found in the original document text.
-3. The model fills fields that the deterministic parser did not already identify; it does not overwrite an already parsed value.
-4. Guard functions reject selected implausible assignments, including known cases where a CBM value was mistaken for a weight.
-5. The normal deterministic review runs on the resulting text.
-6. A mismatch that depends on an LLM-supplied value is softened to human review rather than treated as a definitive red finding.
+The extracted content is cross-checked using independent Windows OCR. Unresolved differences and incomplete extraction are flagged for review.
 
-If Ollama is unavailable or the model request fails, the review falls back to the original text and rule-based checks. Check the returned `llm.status` and `llm.warning` fields rather than assuming the model ran.
+Processing is limited to two distinct scanned pages per review across enabled OCR providers.
 
-**Important:** A source-grounded suggestion can still be assigned to the wrong field. LLM-extracted values must be checked against the original document. LLM use does not mean fine-tuning or training the model on company data.
+### Local Text Extraction
 
-## 6. Understanding the JSON report
+Qwen2.5 provides optional field extraction for less familiar document layouts.
 
-The API returns a JSON object. The most useful top-level fields are:
+```bash
+ollama pull qwen2.5:3b
+```
 
-| JSON field | Meaning |
+Ollama endpoint:
+
+`http://127.0.0.1:11434/api/chat`
+
+The extraction workflow:
+
+1. Request candidate field values in structured JSON.
+2. Verify that suggested values appear in the source text.
+3. Populate fields missing from deterministic parsing.
+4. Reject selected implausible field assignments.
+5. Run the standard validation engine.
+
+Existing parsed values are not overwritten. Findings dependent on LLM-supplied values are referred for human review.
+
+If Ollama is unavailable, the application falls back to rule-based processing.
+
+### Optional Gemini OCR
+
+Configure Gemini credentials on Windows:
+
+```powershell
+py configure_gemini.py
+```
+
+Gemini is disabled by default and requires explicit activation for each review. Selected page data is transmitted to Google's cloud API when enabled.
+
+The setting resets to OFF after processing.
+
+## 6. JSON Report Structure
+
+| JSON Field | Description |
 |---|---|
-| `status` | Overall triage: `red`, `amber` or `green`. |
-| `summary.checks` | Number of checks attempted. |
-| `summary.passed` | Number of checks that passed. |
-| `summary.flags` | Number of findings raised. |
-| `summary.critical` | Count of red findings. |
-| `summary.review` | Count of amber findings. |
-| `summary.processing_ms` | Backend processing time in milliseconds. It is not total human workflow time. |
-| `invoice_fields`, `packing_fields` | Values parsed or supplied to the core review for each required document. |
-| `comparisons` | Field-by-field invoice/packing-list comparison results. |
-| `issues` | Findings, including severity, code, field, detail, suggested action and source documents. |
-| `extra_fields`, `extra_comparisons` | Parsed values and comparisons for optional draft documents, when supplied. |
-| `llm` | Whether LLM was enabled, its status/model, documents processed, added fields, safeguards and any warning. |
-| `field_sources` | Identifies fields added by the LLM, when any were added. |
-| `limitations` | Scope limitations relevant to interpreting the result. |
-| `metadata` | Input/source metadata passed by the caller. |
+| `status` | Overall review classification |
+| `summary.checks` | Number of checks performed |
+| `summary.passed` | Number of successful checks |
+| `summary.flags` | Total findings |
+| `summary.critical` | Critical findings |
+| `summary.review` | Human-review findings |
+| `summary.processing_ms` | Backend processing time |
+| `invoice_fields` | Extracted invoice values |
+| `packing_fields` | Extracted packing list values |
+| `comparisons` | Document field comparisons |
+| `issues` | Issue codes, severity, details and recommended actions |
+| `extra_fields` | Supporting document values |
+| `extra_comparisons` | Supporting document comparisons |
+| `llm` | Model configuration, execution status and warnings |
+| `field_sources` | Fields supplied through LLM extraction |
+| `extraction_quality` | Required-field completeness and unreadable content |
+| `ocr.page_coverage` | Page-level extraction information |
+| `limitations` | Applicable review limitations |
+| `metadata` | Input and source information |
 
-### Triage interpretation
+### Review Classification
 
-- **RED:** at least one critical mismatch, invalid value, or missing required field was found. Investigate before proceeding.
-- **AMBER:** at least one value or comparison needs human interpretation.
-- **GREEN:** none of the implemented checks raised an issue.
+| Status | Meaning |
+|---|---|
+| RED | Critical discrepancy, invalid value or missing required field |
+| AMBER | Uncertain extraction or information requiring human review |
+| GREEN | No issues detected by the implemented checks |
 
-GREEN does **not** certify that every field was extracted, that all trade requirements were checked, or that a shipment is legally compliant. Always read the issue list, comparisons, field values and limitations—not only the colour.
-
-## 7. Run the application
+## 7. Running the Application
 
 ### Windows
 
-From the extracted project folder in PowerShell:
-
 ```powershell
 py -m pip install -r requirements.txt
-py app.py --port 8766 --open
+py app.py --open
 ```
 
-The default port is `8765`; use `--port 8766` if another local process already uses the default. Open the displayed local address in a browser. Stop the server with `Ctrl+C`.
+Alternatively:
 
-Alternatively, run `start_windows.bat` to install dependencies and start the default configuration.
+```powershell
+.\start_windows.bat
+```
 
 ### macOS / Linux
 
@@ -195,75 +247,128 @@ python3 -m pip install -r requirements.txt
 python3 app.py --open
 ```
 
-The app binds to `127.0.0.1`, so it is intended for local use on the same computer.
+Default application address:
 
-### Optional LLM setup
+`http://127.0.0.1:8765`
 
-1. Install and start Ollama.
-2. Download the configured model:
+To use an alternative port:
 
-   ```powershell
-   ollama pull qwen2.5:3b
-   ollama list
-   ```
+```powershell
+py app.py --port 8766 --open
+```
 
-3. Start TradeCheck and enable **Use local LLM for field extraction**.
-4. Confirm the JSON `llm.status` is `applied`. If it is `fallback`, read `llm.warning`; the deterministic checks still run.
+## 8. Testing
 
-When enabled, document text is sent to the local Ollama process on the same computer. The prototype does not call a hosted LLM API.
-
-## 8. Reproduce tests and sample cases
-
-### Automated test suite
-
-Run from the repository root:
+### Automated Tests
 
 ```powershell
 py -m unittest discover -s tests -v
 ```
 
-The suite covers core parsing and validation, optional draft-document checks, LLM safeguards/fallback behavior, API integration using test doubles, and UI contracts. Automated LLM tests use controlled test doubles; they do not prove that a downloaded live model will behave identically on every computer.
+The test suite covers document parsing, validation, multi-line reconciliation, OCR safeguards, API integration and LLM fallback behaviour.
 
-### Regenerate fictional PDFs
+**Recorded result:** 101/101 tests passed.
+
+### Generate Sample Documents
 
 ```powershell
 py make_samples.py
 ```
 
-This recreates the sample invoice/packing-list pairs and the fictional customs declaration under `samples/`.
-
-### Run the external UNECE example exercise
-
-The `external_unece_test/` folder contains instructions, unchanged source JSON examples, derived labelled-text inputs, reference checks and output files. From the repository root:
+### Live Local LLM Test
 
 ```powershell
-py external_unece_test\run_tradecheck.py
-py external_unece_test\run_tradecheck.py --llm
+py llm_live_smoke.py
 ```
 
-The outputs are written to `external_unece_test/results/rules_only.json` and `llm_enabled.json`. Read `external_unece_test/README_START_HERE.md` before interpreting them: the input is a lossy, aggregated text projection of a published fictional example, not raw JSON extraction and not real company shipment data.
+Automated LLM tests use controlled test doubles. The live smoke test invokes the installed model through Ollama.
 
-## 9. Measuring manual versus prototype review
+### External UNECE Example
 
-The `evaluation/measurements_template.csv` and `evaluation/README.md` define the measurement method. Use the same document set for both reviewers and TradeCheck, establish ground-truth issues independently, and record the complete operator time for TradeCheck (upload, reading findings and saving the report).
+```powershell
+py external_unece_test/run_tradecheck.py
+py external_unece_test/run_tradecheck.py --llm
+```
 
-After entering actual observations in a local `evaluation/measurements.csv`, run:
+Results:
+
+- `external_unece_test/results/rules_only.json`
+- `external_unece_test/results/llm_enabled.json`
+
+The exercise uses labelled-text representations of a published fictional UNECE example.
+
+## 9. Performance Evaluation
+
+| Evaluation | Result |
+|---|---:|
+| Native PDF baseline | 325/325 (100%) |
+| Live Qwen3-VL extraction | 318/325 (97.8%) |
+| Deterministic post-processing | 324/325 (99.7%) |
+| Live OCR classification | 4/5 |
+| False GREEN classifications | 0 |
+| Independent OCR textual support | 60/65 |
+
+Post-processing results were obtained from saved model outputs without additional inference.
+
+### Manual Review Evaluation
+
+The `evaluation/measurements_template.csv` file provides the measurement structure for manual and TradeCheck-assisted document reviews.
 
 ```powershell
 py evaluation/summarize.py evaluation/measurements.csv
 ```
 
-The script reports average total review times and precision, recall and F1 based on issue IDs. Do not substitute `summary.processing_ms` for stopwatch time. Do not create measurements to fill gaps: leave unrecorded values as unrecorded. The local measurement CSV is excluded from Git to avoid committing potentially sensitive observations.
+The evaluation script calculates average review time, precision, recall and F1-score.
 
-## 10. Privacy, limits and responsible interpretation
+Backend processing time and complete operator review time are measured separately.
 
-- PDF uploads are decoded and processed in memory by the local application; the server binds to `127.0.0.1`.
-- The optional LLM communicates with the local Ollama service at `127.0.0.1:11434`.
-- PDF text extraction requires a selectable text layer. Image-only scanned PDFs need OCR, which is not included.
-- The prototype supports one product line per invoice/packing-list pair.
-- Only the listed labels, fields, units and checks are implemented. Unusual layouts and unsupported values require manual review.
-- Optional draft-document checks compare selected fields only and are not legal or customs determinations.
-- The public Shenzhou figures in `research_context.md` establish business context; they do not demonstrate that Shenzhou has a particular document-error rate or uses a particular review process.
-- Separate fictional, public-example, manually observed and company-reported evidence in the research paper. Never label fictional or public example data as Shenzhou internal data.
+## 10. Privacy and System Limitations
 
-For the current scope and additional caveats, also read the main `README.md`, `evaluation/README.md` and `external_unece_test/README_START_HERE.md`.
+- The application runs locally on `127.0.0.1`.
+- Local Ollama processing does not require external AI services.
+- Gemini cloud OCR is optional and disabled by default.
+- Independent Windows OCR requires the appropriate recognition language pack.
+- Unsupported layouts, merged cells and incomplete extraction require manual review.
+- Supporting document comparisons do not constitute legal or customs approval.
+
+The project uses synthetic documents and a published fictional UNECE example. No internal Shenzhou International shipment records were used.
+
+## 11. Competition-Final Improvements
+
+The competition-final improvements are integrated into the `main` branch.
+
+### Multi-Line Item Reconciliation
+
+- Recognition of supported English and Chinese table headings.
+- Product matching by SKU, style, size, colour, HS code and description.
+- Row-level quantity, price, amount, carton and weight validation.
+- Detection of missing rows, duplicate identifiers and unreadable cells.
+- Reconciliation of product records appearing in different row orders.
+
+### Page-Level PDF Processing
+
+- Individual page inspection for native text and scanned content.
+- Local Qwen3-VL vision OCR.
+- Independent Windows OCR cross-checking.
+- Optional Gemini OCR.
+- Page-level extraction coverage reporting.
+- Human-review classification for incomplete or uncertain extraction.
+
+### Additional Tests
+
+| File or Scenario | Coverage |
+|---|---|
+| `multi_line_textile` | Clean four-product shipment |
+| `multi_line_textile_error` | Quantity and line amount discrepancies |
+| `tests/test_line_items.py` | Product parsing and reconciliation |
+| `tests/test_multiline_api.py` | End-to-end API validation |
+| `tests/test_pdf_review.py` | OCR processing and review classification |
+
+## 12. Related Documentation
+
+- [Project README](README.md)
+- [Competition-Final Implementation Guide](CODE_GUIDE_ADDENDUM_FINALS.md)
+- [Evaluation Guide](evaluation/README.md)
+- [Research Context](research_context.md)
+- [UNECE Example Guide](external_unece_test/README_START_HERE.md)
+- [Operating Cost Study](results/operating_cost_study/README.md)
