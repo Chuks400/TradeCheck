@@ -1,33 +1,38 @@
+## 11. Competition-Final Improvements
 
+The competition-final improvements are integrated into the `main` branch, introducing multi-line textile document reconciliation, page-level PDF extraction checks and improved OCR reliability.
 
-## 11. Competition-final additions — development branch
+### Multi-Line Item Reconciliation
 
-The development branch `feat/finals-reliability-ocr-multiline` adds conservative multi-line textile item extraction and page-level PDF coverage checks. These changes are not yet merged into `main`.
+- `line_items.py` supports recognised English and Chinese table headings and delimited product rows.
+- Products are matched using SKU, style, size, colour, HS code and description rather than row position.
+- Validation covers quantities, unit prices, line amounts, cartons and weights.
+- Arithmetic checks compare individual line amounts and document totals.
+- Missing rows, duplicate identifiers, unreadable cells and ambiguous matches are flagged for manual review.
 
-### Multi-line item tables
+Complex tables, merged cells and wrapped rows may require manual review.
 
-- `line_items.py` recognizes a limited set of English and Chinese table headings and delimited rows. It does not infer column order from position alone.
-- Rows are paired by unique SKU/style plus size/colour, then HS code plus description, then unique description. Ambiguous or duplicate keys are sent to manual review rather than paired by row order.
-- Row-level checks include quantity, description, HS code, size/colour, unit price, line amount, cartons and weights when the corresponding cells are present.
-- Arithmetic checks compare quantity × unit price with line amount. Document totals are compared with fully extracted row sums where units can be safely reconciled.
-- Unparsed rows, empty printed numeric cells, unreadable markers, changed headers and table limits create review findings.
-- The current parser expects a recognizable delimited table in extracted text. Complex visual tables, merged cells and wrapped rows may not parse; such cases need human review and further testing.
+### Page-Level PDF Processing
 
-### Page-level scanned PDF handling
+- `pdf_review.py` evaluates individual PDF pages to identify scanned and image-based content.
+- Qwen3-VL provides local vision OCR through Ollama.
+- Windows OCR independently cross-checks local AI extraction.
+- Google Gemini provides optional cloud OCR and is disabled by default.
+- Scanned document processing is limited to two distinct pages per review.
+- Unreadable pages, OCR failures and unresolved extraction discrepancies generate review findings.
+- The `ocr.page_coverage` JSON object records page-level extraction methods and coverage.
+- Extraction time is recorded separately from other backend operations.
 
-- `pdf_review.py` checks every page rather than only checking whether the entire PDF has some selectable text.
-- Pages with no text or substantial raster imagery are treated as uncertain. Without Gemini OCR, the page receives an explicit `[UNREADABLE]` marker and an AMBER finding.
-- If the user explicitly enables Gemini OCR, only uncertain pages are sent to Gemini. AI-transcribed pages always receive an AMBER human-verification finding.
-- Failed OCR leaves the page unverified; it cannot silently produce GREEN.
-- JSON `ocr.page_coverage` records page-level method, native character count and image-dominance flag. Extraction time is reported separately and added to backend processing time.
-- Gemini is disabled by default and requires `GEMINI_API_KEY`. Free-tier provider data terms should be reviewed; use fictional/public documents only, never confidential shipment records on the free tier.
+Gemini requires an API key and explicit activation for each review. The setting returns to OFF after processing.
 
-### Additional test cases
+### Additional Test Cases
 
-- `multi_line_textile`: four-row fictional clean textile invoice/packing-list pair.
-- `multi_line_textile_error`: fictional pair with a quantity discrepancy and an invoice line-total calculation error.
-- `tests/test_line_items.py`: row parsing, row reordering, ambiguous matching, missing rows and unreadable cells.
-- `tests/test_multiline_api.py`: end-to-end sample API checks.
-- `tests/test_pdf_review.py`: mixed native/scanned pages, OCR success, OCR failure and triage aggregation.
+| File or Scenario | Coverage |
+|---|---|
+| `multi_line_textile` | Clean four-product textile shipment |
+| `multi_line_textile_error` | Quantity and line amount discrepancies |
+| `tests/test_line_items.py` | Table parsing, product matching and missing data |
+| `tests/test_multiline_api.py` | End-to-end API validation |
+| `tests/test_pdf_review.py` | Scanned pages, OCR failures and review classification |
 
-All multi-line examples are synthetic, not Shenzhou operational documents. The parser is not yet validated on an independently sourced real textile-export benchmark. Do not describe it as universally supporting all textile invoice layouts.
+All test documents are synthetic. Validation against independently sourced commercial textile documents remains future work.
